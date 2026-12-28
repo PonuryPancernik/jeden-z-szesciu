@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Jeden z sześciu</title>
+<title>Jeden z dziesięciu</title>
 <meta name="claude:search" content="Sylwestrowy teleturniej wiedzy dla dwóch do dziesięciu osób, z edycją listy graczy przed startem, w stylu polskiego quizu Jeden z dziesięciu. Gracze stoją za pulpitami, tracą życia po błędnych odpowiedziach i walczą w finale na przyciski. Telefony graczy po zeskanowaniu kodu QR działają jako przyciski i piloty. Pytania dobierane są osobno dla dzieci i dorosłych. Bordowa scena z kurtyną na tle nocnego miasta z fajerwerkami, postacie w imprezowych czapkach, własne pytania i odliczanie do północy. Party quiz, trivia game show.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Outfit:wght@400;600;700&display=swap">
 <style>
@@ -593,10 +593,10 @@ const foot=()=>S?`<span>${S.st==3?`Pytanie finału: ${Math.min(S.fq,S.lim)} z ${
 `<div class="set"><section><h3>Jak gramy</h3><ol><li>Każdy ma trzy życia. Błąd zabiera jedno, a po trzecim odpadasz.</li><li>Po dobrej odpowiedzi wskazujesz, kto następny. Możesz też siebie.</li><li>Gdy zostaną trzy osoby, zaczyna się finał. Przy dwóch lub trzech graczach gracie od razu finał.</li><li>Finał na przyciski, z punktami i grą na siebie.</li></ol><p>Czerwone lampki na pulpicie to pozostałe życia. Pomyłkę cofniesz klawiszem U. Zamiast klawiatury możecie użyć telefonów: przycisk „Połącz telefony”.</p></section>
 <section><h3>Ustawienia</h3><label>Czas na odpowiedź${opt('sec',[3,5,10,15],'s')}</label><label>Pytania w finale${opt('fin',[10,15,20,30,40],'pytań')}</label><label><input id="c-tasks" type="checkbox" data-c="tasks" ${C.tasks?'checked':''}>Zabawne zadania dla odpadających</label><label><input id="c-fw" type="checkbox" data-c="fw" ${C.fw?'checked':''}>Fajerwerki</label></section>
 <section><h3>Własne pytania (<span id="own-n">${own().length}</span>)</h3><label>Jedno w wierszu: pytanie | odpowiedź. Na końcu możesz dodać | dzieci albo | dorośli<textarea id="c-own" data-c="own" rows="4" placeholder="Gdzie poznali się gospodarze? | Na studiach">${esc(C.own)}</textarea></label><label><input id="c-only" type="checkbox" data-c="only" ${C.only?'checked':''}>Graj tylko moimi pytaniami</label></section></div>`;
-const N=()=>(S?S.pl:C.names).length,GEN=['dwóch','trzech','czterech','pięciu','sześciu','siedmiu','ośmiu','dziewięciu','dziesięciu'];
+const N=()=>(S?S.pl:C.names).length;
 const draw2=()=>{
   clearTimeout(tm);save('j6game',S);
-  app.innerHTML=`<header><h1>Jeden z ${GEN[N()-2]}</h1>${S&&S.st<4?`<span>${RULES[S.st][0]}</span>`:''}<span id="clock"></span>${S?'<button class="ghost" data-a="tel">Telefony<span id="teln"></span></button>':''}<button class="ghost" data-a="snd">Dźwięk: ${C.snd?'tak':'nie'}</button>${S?`<button class="ghost" data-a="undo" ${H.length?'':'disabled'}>Cofnij<kbd>U</kbd></button><button class="ghost" data-a="new">Nowa gra</button>`:''}</header>
+  app.innerHTML=`<header><h1>Jeden z dziesięciu</h1>${S&&S.st<4?`<span>${RULES[S.st][0]}</span>`:''}<span id="clock"></span>${S?'<button class="ghost" data-a="tel">Telefony<span id="teln"></span></button>':''}<button class="ghost" data-a="snd">Dźwięk: ${C.snd?'tak':'nie'}</button>${S?`<button class="ghost" data-a="undo" ${H.length?'':'disabled'}>Cofnij<kbd>U</kbd></button><button class="ghost" data-a="new">Nowa gra</button>`:''}</header>
 <main><section class="board" aria-live="polite">${board()}</section><div id="msg">${esc(S?.msg||'')}</div><div class="stage ${N()>6?'many':''}" style="--n:${N()}">${stage()}</div></main><div class="floor">${foot()}</div>`;
   tick();rev++;marks();cast();
   if(S?.ph=='time'&&!S.quit)tm=setTimeout(()=>{beep(220,1.2);const t=$('#tl');if(t)t.textContent='Czas minął!'},C.sec*1000);
@@ -605,7 +605,7 @@ const draw2=()=>{
 /* ---------- telefony jako kontrolery ----------
    Wiadomości idą przez publiczne serwery MQTT, więc sieć telefonu nie ma znaczenia.
    Są szyfrowane (AES-GCM) kluczem z kodu QR, serwer nie może ich odczytać. */
-const VER='5';
+const VER='6';
 const PUB='https://ponurypancernik.github.io/jeden-z-szesciu/';
 const LIBS={mqtt:['https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js','sha384-ZFaJg22VvVm4+3ZqY9eRIHGmqdEQb+c7XO+0IKspqdtPGFu6xRiPnK8xeNA//kQJ'],qr:['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1']};
 const HUBS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'];
@@ -720,7 +720,7 @@ const remote=()=>{
   const sel=(k,a,u)=>`<select data-set="${k}">${a.map(x=>`<option value="${x}" ${x==v.cfg[k]?'selected':''}>${x} ${u}</option>`).join('')}</select>`;
   const picks=()=>`<div class="who2">${v.pl.map((p,i)=>p.can?b(esc(p.n)+(i==v.cur?' (na siebie)':''),'pick','go',`data-v="${i}"`):'').join('')}</div>`;
   const draw=()=>{
-    if(!live()){app.innerHTML=`<div class="rem"><h2>Jeden z sześciu</h2><p>${err||'Łączę z grą…'}</p><p>Gra musi być otwarta na komputerze. Jeśli to trwa długo, zeskanuj kod jeszcze raz.</p></div>`;return}
+    if(!live()){app.innerHTML=`<div class="rem"><h2>Jeden z dziesięciu</h2><p>${err||'Łączę z grą…'}</p><p>Gra musi być otwarta na komputerze. Jeśli to trwa długo, zeskanuj kod jeszcze raz.</p></div>`;return}
     if(v.setup&&document.activeElement?.matches('.rem input:not([type=checkbox]),.rem textarea,.rem select'))return; /* nie przerywaj pisania */
     const i=v.pl.findIndex(p=>p.l===me.seat),p=v.pl[i];
     if(!p&&!me.host){app.innerHTML=`<div class="rem"><h2>Kim jesteś?</h2>${b('Steruję całą grą','host','go')}<p>Jedna osoba może poprowadzić wszystko, jak na komputerze. Pozostali mogą wybrać swoje imię.</p><div class="who2">${v.pl.map(p=>b(esc(p.n)+(p.tel?' (zajęte)':''),'seat','',`data-v="${p.l}" ${p.tel?'disabled':''}`)).join('')}</div>${v.setup&&v.room?b('Dołącz jako nowy gracz','new','ghost'):''}</div>`;return}
