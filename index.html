@@ -71,6 +71,9 @@ button.p.can{cursor:pointer}
 .rem .qq{background:var(--cream);color:var(--ink);border-radius:14px;padding:16px;font-size:22px;font-weight:600;line-height:1.25}.rem .qq i{display:block;font-style:normal;background:#0b6f66;color:#fff;border-radius:8px;padding:6px;margin-top:10px}
 .rem .buzz{aspect-ratio:1;width:min(78vw,330px);margin:auto;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ff6b7f,#d3203f 45%,#8f1030);color:#fff;font-size:34px;box-shadow:0 14px 0 #5f0a20,0 20px 30px #0008}.rem .buzz:active{translate:0 8px;box-shadow:0 6px 0 #5f0a20}.rem .buzz:disabled{opacity:.35}
 .rem .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rem .who2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.rem input{width:100%;padding:12px;border:0;border-radius:8px;text-align:center;font-size:20px;background:#fff;color:var(--ink)}
+.rem .pr{display:grid;grid-template-columns:minmax(0,1fr) 104px 48px;gap:6px}.rem .pr button{min-height:50px;font-size:16px;padding:4px}
+.rem select,.rem textarea{display:block;width:100%;margin-top:4px;padding:12px;border:0;border-radius:8px;background:var(--cream);color:var(--ink)}.rem label{text-align:left}.rem .ck input{width:26px;height:26px;vertical-align:middle;margin-right:10px;accent-color:var(--teal)}
+.rem .qq .bar{margin-top:12px}.rem .qq .bar i{background:var(--red);padding:0;margin:0;border-radius:0}.rem .ls{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center}.rem .x{opacity:.5}
 .rem .ctl{border-top:2px solid #ffffff33;padding-top:14px;display:grid;gap:10px}.rem button,.buzz{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #fx i{position:absolute;top:-20px;width:10px;height:16px;animation:f linear forwards}
@@ -539,7 +542,7 @@ const draw2=()=>{
 /* ---------- telefony jako kontrolery ----------
    Wiadomości idą przez publiczne serwery MQTT, więc sieć telefonu nie ma znaczenia.
    Są szyfrowane (AES-GCM) kluczem z kodu QR, serwer nie może ich odczytać. */
-const VER='3';
+const VER='4';
 const PUB='https://ponurypancernik.github.io/jeden-z-szesciu/';
 const LIBS={mqtt:['https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js','sha384-ZFaJg22VvVm4+3ZqY9eRIHGmqdEQb+c7XO+0IKspqdtPGFu6xRiPnK8xeNA//kQJ'],qr:['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1']};
 const HUBS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'];
@@ -562,7 +565,7 @@ const seats=()=>new Set([...cl.values()].map(c=>c.seat).filter(x=>x!=null));
 const roster=()=>S?S.pl:C.names.map((n,i)=>({n,l:C.looks[i],k:!!C.kids[i],ch:3,out:false,pts:0}));
 const marks=()=>{const t=seats();document.querySelectorAll('.p[data-l]').forEach(e=>e.classList.toggle('tel',t.has(+e.dataset.l)));const n=$('#teln');if(n)n.textContent=cl.size?` (${cl.size})`:'';const m=$('#telc');if(m)m.textContent=nst||(cl.size?`Połączone telefony: ${cl.size}`:'Czekamy na pierwszy telefon.')};
 const view=c=>{const show=S&&['reveal','none'].includes(S.ph),q=S&&['ask','time','reveal','buzz','none'].includes(S.ph),t=seats();
-  return {t:'s',rev,me:{seat:c.seat,host:c.host,ok:!!c.id},setup:!S,st:S?.st,ph:S?.ph,cur:S?S.cur:-1,self:!!S?.self,msg:S?.msg||'',q:q?S.q[0]:'',a:S&&(show||q&&c.host)?S.q[1]:'',win:S?.ph=='end'?nm(S.win[0]):'',room:C.names.length<LOOK.length,
+  return {t:'s',rev,me:{seat:c.seat,host:c.host,ok:!!c.id},setup:!S,st:S?.st,ph:S?.ph,cur:S?S.cur:-1,self:!!S?.self,msg:S?.msg||'',q:q?S.q[0]:'',a:S&&(show||q&&c.host)?S.q[1]:'',win:S?.ph=='end'?nm(S.win[0]):'',room:C.names.length<LOOK.length,min:C.names.length<3,sec:C.sec,cfg:c.host?{sec:C.sec,fin:C.fin,tasks:C.tasks,only:C.only,snd:C.snd,own:S?'':C.own}:null,
   pl:roster().map((p,i)=>({n:p.n.trim()||'Gracz '+(i+1),raw:p.n,l:p.l,k:p.k,ch:p.ch,out:p.out,pts:p.pts,can:S?canI(i):false,tel:t.has(p.l)}))}};
 const cast=()=>{if(!REM)for(const [k,c] of cl)k.send(view(c))};
 const lost=k=>{if(cl.delete(k)){marks();cast()}};
@@ -577,6 +580,12 @@ const msgIn=(k,m)=>{
     if(roster().some(p=>p.l===l)&&!seats().has(l))c.seat=l;
   }else if(m.t=='new'){if(!S&&c.seat==null&&addP(String(m.name||'').slice(0,14)))c.seat=C.looks.at(-1)}
   else if(m.t=='name'){const i=at();if(S||i<0)return;C.names[i]=String(m.name||'').slice(0,14);save('j6cfg',C);const e=$('#n'+i);if(e)e.value=C.names[i]}
+  else if(m.t=='hname'){const i=roster().findIndex(p=>p.l===m.v);if(S||!c.host||i<0)return;C.names[i]=String(m.name||'').slice(0,14);save('j6cfg',C);const e=$('#n'+i);if(e)e.value=C.names[i]}
+  else if(m.t=='set'){
+    if(S||!c.host)return;const x=m.val;
+    if(m.k=='sec'&&[3,5,10,15].includes(x)||m.k=='fin'&&[10,15,20,30,40].includes(x)||['tasks','only'].includes(m.k)&&typeof x=='boolean')C[m.k]=x;
+    else if(m.k=='own'&&typeof x=='string')C.own=x.slice(0,20000);else return;
+    save('j6cfg',C);draw2();return}
   else if(m.t=='kid'){const i=at();if(S||i<0)return;C.kids[i]=!C.kids[i];save('j6cfg',C);draw2()}
   else if(m.t=='act'){
     const i=at(),v=m.v;
@@ -584,7 +593,14 @@ const msgIn=(k,m)=>{
     else if(m.rev!==rev)return cast(); /* spóźnione kliknięcie */
     else if(m.a=='pick'){if(S?.ph=='pick'&&(c.host||S.cur===i)&&Number.isInteger(v)&&S.pl[v])act('p',v)}
     else if(c.host){
-      if(['go','yes','no','undo'].includes(m.a)&&S)act(m.a);
+      const j=roster().findIndex(p=>p.l===v);
+      if(m.a=='hbuzz'){if(S?.ph=='buzz'&&S.pl[v])act('p',v)}
+      else if(m.a=='snd')act('snd');
+      else if(m.a=='quit'&&S){S.quit=true;act('new')}
+      else if(!S&&m.a=='add')addP('');
+      else if(!S&&m.a=='del'&&j>=0)act('del',j);
+      else if(!S&&m.a=='hkid'&&j>=0)act('kid',j);
+      else if(['go','yes','no','undo'].includes(m.a)&&S)act(m.a);
       else if(m.a=='start'&&!S)act('start');
       else if(m.a=='new'&&S?.ph=='end')act('new');
     }
@@ -620,7 +636,7 @@ const netOn=async()=>{
 const telOpen=async()=>{
   const b=$('#tel');b.hidden=false;
   if(FRAMED){b.innerHTML=`<div><section><h2>Telefony działają w wersji na GitHubie</h2><p>Ta strona nie pozwala łączyć urządzeń. Otwórz grę tutaj i tam kliknij „Połącz telefony”:</p><p><a href="${PUB}" target="_blank" rel="noopener">${PUB}</a></p><button class="go" data-a="telx">Zamknij</button></section></div>`;return}
-  b.innerHTML=`<div><div id="qr">Tworzę kod…</div><section><h2>Telefon jako kontroler</h2><ol><li>Zeskanuj kod aparatem telefonu.</li><li>Wybierz swoje imię albo rolę prowadzącego.</li><li>Wystarczy internet: Wi-Fi albo dane komórkowe.</li></ol><p id="telc" style="font-weight:600"></p><p><a id="tela" target="_blank" rel="noopener"></a></p><button class="go" data-a="telx">Gotowe</button></section></div>`;
+  b.innerHTML=`<div><div id="qr">Tworzę kod…</div><section><h2>Telefon jako kontroler</h2><ol><li>Zeskanuj kod aparatem telefonu.</li><li>Jedna osoba wybiera „Steruję całą grą” i prowadzi wszystko z telefonu.</li><li>Pozostali mogą dołączyć pod swoim imieniem, ale nie muszą.</li><li>Wystarczy internet: Wi-Fi albo dane komórkowe.</li></ol><p id="telc" style="font-weight:600"></p><p><a id="tela" target="_blank" rel="noopener"></a></p><button class="go" data-a="telx">Gotowe</button></section></div>`;
   netOn();
   const base=location.protocol=='https:'?location.origin+location.pathname:PUB,u=base+'?v='+VER+'#tel-'+room; /* ?v omija starą wersję zapamiętaną w telefonie */
   $('#tela').href=u;$('#tela').textContent=u;marks();
@@ -631,37 +647,42 @@ const telOpen=async()=>{
 const remote=()=>{
   const K='j6rem-'+REM,ss={get:()=>{try{return JSON.parse(sessionStorage.getItem(K))}catch{return null}},set:v=>{try{sessionStorage.setItem(K,JSON.stringify(v))}catch{}}};
   const me={id:rid(16),seat:null,host:false,...ss.get()};ss.set(me);
-  let v=null,k=null,x=null,last=0,seq=0,hub=-1,peek=false,was='',err='';
+  let v=null,k=null,x=null,last=0,seq=0,hub=-1,peek=false,sure=false,tt=0,was='',err='';
   const out=queue(),inq=queue();
   const live=()=>!!v&&Date.now()-last<11000;
   const send=m=>{const c=k,n=seq=Math.max(seq+1,Date.now());return out(async()=>{const d=await x.enc({...m,f:me.id,n});if(c?.connected)c.publish(x.top+'/gra',d,{qos:1})})};
   const join=()=>send({t:'join',id:me.id,seat:me.seat,host:me.host});
   const LBL={intro:'Start',ready:'Pokaż pytanie',ask:'Pytanie przeczytane, start czasu',time:'Pokaż odpowiedź',buzz:'Nikt nie wie',none:'Dalej'};
   const b=(t,a,c='',x='')=>`<button class="${c}" data-r="${a}" ${x}>${t}</button>`;
+  const sel=(k,a,u)=>`<select data-set="${k}">${a.map(x=>`<option value="${x}" ${x==v.cfg[k]?'selected':''}>${x} ${u}</option>`).join('')}</select>`;
   const picks=()=>`<div class="who2">${v.pl.map((p,i)=>p.can?b(esc(p.n)+(i==v.cur?' (na siebie)':''),'pick','go',`data-v="${i}"`):'').join('')}</div>`;
   const draw=()=>{
     if(!live()){app.innerHTML=`<div class="rem"><h2>Jeden z sześciu</h2><p>${err||'Łączę z grą…'}</p><p>Gra musi być otwarta na komputerze. Jeśli to trwa długo, zeskanuj kod jeszcze raz.</p></div>`;return}
-    if(document.activeElement?.id=='me'&&v.setup&&me.seat!=null)return;
+    if(v.setup&&document.activeElement?.matches('.rem input:not([type=checkbox]),.rem textarea,.rem select'))return; /* nie przerywaj pisania */
     const i=v.pl.findIndex(p=>p.l===me.seat),p=v.pl[i];
-    if(!p&&!me.host){app.innerHTML=`<div class="rem"><h2>Kim jesteś?</h2><div class="who2">${v.pl.map(p=>b(esc(p.n)+(p.tel?' (zajęte)':''),'seat','',`data-v="${p.l}" ${p.tel?'disabled':''}`)).join('')}</div>${v.setup&&v.room?b('Dołącz jako nowy gracz','new','ghost'):''}${b('Tylko prowadzę grę','host','go')}<p>Prowadzący steruje pytaniami i może podejrzeć odpowiedź.</p></div>`;return}
+    if(!p&&!me.host){app.innerHTML=`<div class="rem"><h2>Kim jesteś?</h2>${b('Steruję całą grą','host','go')}<p>Jedna osoba może poprowadzić wszystko, jak na komputerze. Pozostali mogą wybrać swoje imię.</p><div class="who2">${v.pl.map(p=>b(esc(p.n)+(p.tel?' (zajęte)':''),'seat','',`data-v="${p.l}" ${p.tel?'disabled':''}`)).join('')}</div>${v.setup&&v.room?b('Dołącz jako nowy gracz','new','ghost'):''}</div>`;return}
     const mine=p&&v.cur==i,cur=v.pl[v.cur];
     let h=`<div class="rem"><div class="top">${p?face(i,p,mine):''}<div><b>${p?esc(p.n):'Prowadzący'}</b>${p&&!v.setup?(p.out?'Poza grą':`Życia: ${p.ch}`+(v.st>2?`, punkty: ${p.pts}`:'')):''}</div></div>`;
     if(v.msg)h+=`<p>${esc(v.msg)}</p>`;
     if(p&&v.setup)h+=`<label>Twoje imię<input id="me" maxlength="14" value="${esc(p.raw)}"></label>${b('Pytania: '+(p.k?'dziecko':'dorosły'),'kid','ghost')}<p>Czekamy na start.</p>`;
     const peekable=me.host&&v.a&&!['reveal','none'].includes(v.ph);
-    if(v.q)h+=`<p>${v.ph=='buzz'?'Kto pierwszy?':mine?'<b>Odpowiadasz!</b>':cur?'Odpowiada: '+esc(cur.n):''}${v.self?' Gra na siebie, za 20 punktów.':''}</p><div class="qq">${esc(v.q)}${v.a&&(!peekable||peek)?`<i>${esc(v.a)}</i>`:''}</div>`;
+    if(v.q)h+=`<p>${v.ph=='buzz'?'Kto pierwszy?':mine?'<b>Odpowiadasz!</b>':cur?'Odpowiada: '+esc(cur.n):''}${v.self?' Gra na siebie, za 20 punktów.':''}</p><div class="qq">${esc(v.q)}${v.a&&(!peekable||peek)?`<i>${esc(v.a)}</i>`:''}${v.ph=='time'?`<div class="bar"><i style="animation-duration:${v.sec}s;animation-delay:-${(Date.now()-tt)/1000}s"></i></div>`:''}</div>`;
     if(v.ph=='end')h+=`<h2>Wygrywa ${esc(v.win)}!</h2>`;
     if(p&&!p.out&&(v.ph=='buzz'||v.ph=='ready'&&v.cur<0))h+=b('Wiem!','buzz','buzz',p.can?'':'disabled');
     if(v.ph=='ready'&&v.cur>=0)h+=`<h2>${mine?'Teraz pytanie dla Ciebie':'Pytanie dla: '+esc(cur.n)}</h2>`;
+    if(v.ph=='ready'&&v.cur<0)h+='<h2>Pytanie na przyciski</h2>';
     if(v.ph=='pick')h+=`<h2>${mine?'Wskaż, kto odpowiada':esc(cur.n)+' wybiera'}</h2>${mine||me.host?picks():''}`;
     if(me.host){
       h+=`<div class="ctl">`;
       if(peekable)h+=b(peek?'Ukryj odpowiedź':'Podejrzyj odpowiedź','peek','ghost');
-      if(v.setup)h+=b('Zaczynamy','start','go');
+      if(v.setup)h+=b('Zaczynamy','start','go')+`<h2>Gracze</h2>`+v.pl.map(p=>`<div class="pr"><input data-hn="${p.l}" maxlength="14" value="${esc(p.raw)}" placeholder="Imię" aria-label="Imię gracza">${b(p.k?'Dziecko':'Dorosły','hkid','ghost',`data-v="${p.l}"`)}${b('✕','del','ghost',`data-v="${p.l}" aria-label="Usuń: ${esc(p.n)}" ${v.min?'disabled':''}`)}</div>`).join('')+b('Dodaj gracza','add','ghost',v.room?'':'disabled')
+        +(v.cfg?`<h2>Ustawienia</h2><label>Czas na odpowiedź${sel('sec',[3,5,10,15],'s')}</label><label>Pytania w finale${sel('fin',[10,15,20,30,40],'pytań')}</label><label class="ck"><input type="checkbox" data-set="tasks" ${v.cfg.tasks?'checked':''}>Zabawne zadania dla odpadających</label><label>Własne pytania, jedno w wierszu: pytanie | odpowiedź<textarea data-set="own" rows="4">${esc(v.cfg.own)}</textarea></label><label class="ck"><input type="checkbox" data-set="only" ${v.cfg.only?'checked':''}>Graj tylko moimi pytaniami</label>`:'');
+      if(v.ph=='buzz')h+=`<p>Kto się zgłosił?</p><div class="who2">${v.pl.map((p,i)=>p.can?b(esc(p.n),'hbuzz','bad',`data-v="${i}"`):'').join('')}</div>`;
       if(LBL[v.ph])h+=b(LBL[v.ph],'go',v.ph=='buzz'?'ghost':'go');
       if(v.ph=='reveal')h+=`<div class="two">${b('Dobrze','yes','go')}${b('Źle','no','bad')}</div>`;
       if(v.ph=='end')h+=b('Nowa gra','new2','go');
-      if(!v.setup)h+=b('Cofnij','undo','ghost');
+      if(!v.setup)h+=`<div class="two">${b('Cofnij','undo','ghost')}${v.ph=='end'?'':b(sure?'Na pewno?':'Nowa gra','quit',sure?'bad':'ghost')}</div><p class="ls">${v.pl.map(p=>`<span ${p.out?'class="x"':''}>${esc(p.n)}: ${p.out?'poza grą':'życia '+p.ch+(v.st>2?', '+p.pts+' pkt':'')}</span>`).join('')}</p>`;
+      if(v.cfg)h+=b('Dźwięk na komputerze: '+(v.cfg.snd?'tak':'nie'),'snd','ghost');
       h+='</div>';
     }
     h+=`<div class="two">${b('Zmień rolę','leave','ghost')}${p?b(me.host?'Wyłącz sterowanie':'Steruj grą','ctl','ghost'):''}</div></div>`;
@@ -670,6 +691,8 @@ const remote=()=>{
   addEventListener('click',e=>{
     const t=e.target.closest('[data-r]');if(!t||t.disabled||!v)return;
     const a=t.dataset.r,n=+t.dataset.v;
+    if(a!='buzz')document.activeElement?.blur?.();
+    if(a=='quit'&&!sure){sure=true;return draw()}
     navigator.wakeLock?.request('screen').catch(()=>{});
     if(a=='seat'){me.seat=n;join()}
     else if(a=='host'){me.host=true;join()}
@@ -681,8 +704,9 @@ const remote=()=>{
     else{t.disabled=true;if(a=='buzz')navigator.vibrate?.(60);send({t:'act',a:a=='new2'?'new':a,v:n,rev:v.rev});setTimeout(()=>{if(t.isConnected)draw()},1500)}
     ss.set(me);
   });
-  addEventListener('input',e=>{if(e.target.id=='me')send({t:'name',name:e.target.value})});
-  addEventListener('focusout',e=>{if(e.target.id=='me')setTimeout(draw,150)});
+  addEventListener('input',e=>{const t=e.target;if(t.id=='me')send({t:'name',name:t.value});else if(t.dataset.hn)send({t:'hname',v:+t.dataset.hn,name:t.value})});
+  addEventListener('change',e=>{const t=e.target,k=t.dataset.set;if(!k)return;const val=t.type=='checkbox'?t.checked:t.tagName=='SELECT'?+t.value:t.value;if(t.tagName=='SELECT')t.blur();send({t:'set',k,val})});
+  addEventListener('focusout',e=>{if(e.target.matches('input,textarea,select'))setTimeout(()=>{if(v)draw()},250)});
   /* łączy z kolejnym serwerem, aż odezwie się gra */
   const link=()=>{
     try{k?.end(true)}catch{}
@@ -694,7 +718,7 @@ const remote=()=>{
       const m=await x.dec(buf);if(c!=k)return;last=Date.now();if(m?.t!='s')return;
       if(!m.me.ok)return void join(); /* gra odświeżona, przypomnij rolę */
       me.seat=m.me.seat;me.host=m.me.host;ss.set(me);
-      if(v?.q!=m.q)peek=false;v=m;err='';draw();
+      if(v?.q!=m.q)peek=false;if(m.ph=='time'&&v?.ph!='time')tt=Date.now();if(v?.ph!=m.ph)sure=false;v=m;err='';draw();
       const i=m.pl.findIndex(p=>p.l===me.seat),now=m.ph+m.cur;if(i>=0&&m.cur==i&&now!=was&&['ready','ask','pick'].includes(m.ph))navigator.vibrate?.([80,60,80]);was=now}));
   };
   setInterval(()=>{if(!x)return;if(k?.connected)send({t:'ping'});if(Date.now()-last>(v?11000:7000)){v=null;draw();link()}},2500);
