@@ -536,29 +536,43 @@ const draw2=()=>{
   if(S?.ph=='time'&&!S.quit)tm=setTimeout(()=>{beep(220,1.2);const t=$('#tl');if(t)t.textContent='Czas minął!'},C.sec*1000);
 };
 
-/* ---------- telefony jako kontrolery (PeerJS, WebRTC) ---------- */
+/* ---------- telefony jako kontrolery ----------
+   Wiadomości idą przez publiczne serwery MQTT, więc sieć telefonu nie ma znaczenia.
+   Są szyfrowane (AES-GCM) kluczem z kodu QR, serwer nie może ich odczytać. */
+const VER='3';
 const PUB='https://ponurypancernik.github.io/jeden-z-szesciu/';
-const LIBS={peer:['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR'],qr:['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1']};
+const LIBS={mqtt:['https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js','sha384-ZFaJg22VvVm4+3ZqY9eRIHGmqdEQb+c7XO+0IKspqdtPGFu6xRiPnK8xeNA//kQJ'],qr:['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1']};
+const HUBS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const got={},lib=k=>got[k]??=new Promise((ok,no)=>{const e=document.createElement('script');[e.src,e.integrity]=LIBS[k];e.crossOrigin='anonymous';e.onload=ok;e.onerror=()=>{delete got[k];no()};document.head.append(e)});
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 const FRAMED=!!window.claude||/claude/.test(location.hostname);
-let peer=null,room='',nst='',cl=new Map();
+/* temat i klucz liczone z numeru pokoju */
+const secure=async room=>{
+  const h=async t=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t+room)));
+  const top='j6/'+[...await h('temat')].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const key=await crypto.subtle.importKey('raw',await h('klucz'),'AES-GCM',false,['encrypt','decrypt']);
+  return {top,
+    enc:async o=>{const iv=crypto.getRandomValues(new Uint8Array(12)),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(o)))),u=new Uint8Array(12+d.length);u.set(iv);u.set(d,12);return u},
+    dec:async u=>{u=new Uint8Array(u);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))))}};
+};
+/* kolejka: zachowuje kolejność mimo szyfrowania w tle */
+const queue=()=>{let q=Promise.resolve();return f=>q=q.then(f).catch(()=>{})};
+let net=null,room='',nst='',cl=new Map();
 const seats=()=>new Set([...cl.values()].map(c=>c.seat).filter(x=>x!=null));
 const roster=()=>S?S.pl:C.names.map((n,i)=>({n,l:C.looks[i],k:!!C.kids[i],ch:3,out:false,pts:0}));
 const marks=()=>{const t=seats();document.querySelectorAll('.p[data-l]').forEach(e=>e.classList.toggle('tel',t.has(+e.dataset.l)));const n=$('#teln');if(n)n.textContent=cl.size?` (${cl.size})`:'';const m=$('#telc');if(m)m.textContent=nst||(cl.size?`Połączone telefony: ${cl.size}`:'Czekamy na pierwszy telefon.')};
 const view=c=>{const show=S&&['reveal','none'].includes(S.ph),q=S&&['ask','time','reveal','buzz','none'].includes(S.ph),t=seats();
   return {t:'s',rev,me:{seat:c.seat,host:c.host,ok:!!c.id},setup:!S,st:S?.st,ph:S?.ph,cur:S?S.cur:-1,self:!!S?.self,msg:S?.msg||'',q:q?S.q[0]:'',a:S&&(show||q&&c.host)?S.q[1]:'',win:S?.ph=='end'?nm(S.win[0]):'',room:C.names.length<LOOK.length,
   pl:roster().map((p,i)=>({n:p.n.trim()||'Gracz '+(i+1),raw:p.n,l:p.l,k:p.k,ch:p.ch,out:p.out,pts:p.pts,can:S?canI(i):false,tel:t.has(p.l)}))}};
-const cast=()=>{if(!REM)for(const [k,c] of cl)if(k.open)try{k.send(view(c))}catch{}};
+const cast=()=>{if(!REM)for(const [k,c] of cl)k.send(view(c))};
 const lost=k=>{if(cl.delete(k)){marks();cast()}};
 const msgIn=(k,m)=>{
   const c=cl.get(k);if(!c||!m||typeof m!='object')return;
   c.t=Date.now();
   const at=()=>roster().findIndex(p=>p.l===c.seat);
-  if(m.t=='ping'){try{k.send({t:'pong'})}catch{}return}
+  if(m.t=='ping')return k.send(c.id?{t:'pong'}:view(c));
   if(m.t=='join'){
     c.id=String(m.id).slice(0,40);c.host=!!m.host;
-    for(const [o,d] of cl)if(o!=k&&d.id==c.id){cl.delete(o);o.close()}
     c.seat=null;const l=m.seat;
     if(roster().some(p=>p.l===l)&&!seats().has(l))c.seat=l;
   }else if(m.t=='new'){if(!S&&c.seat==null&&addP(String(m.name||'').slice(0,14)))c.seat=C.looks.at(-1)}
@@ -579,31 +593,36 @@ const msgIn=(k,m)=>{
   marks();cast();
 };
 const say=t=>{nst=t;marks()};
+const sget=()=>{try{return JSON.parse(sessionStorage.getItem('j6tel'))}catch{return null}};
 const netOn=async()=>{
-  if(peer||FRAMED)return;
-  const sv=load('j6tel',null);room=sv?.room||rid(12);save('j6tel',{room,on:true});say('Łączenie…');
-  try{await lib('peer')}catch{return say('Brak internetu. Zamknij to okno i spróbuj ponownie.')}
-  if(peer)return;
-  const start=()=>{
-    const p=peer=new Peer('j6-'+room);
-    p.on('open',()=>say(''));
-    p.on('connection',k=>{
-      if(cl.size>=24)return k.close();
-      k.on('open',()=>{cl.set(k,{seat:null,host:false,id:'',t:Date.now()});k.send(view(cl.get(k)));marks()});
-      k.on('data',m=>msgIn(k,m));k.on('close',()=>lost(k));k.on('error',()=>lost(k));
-    });
-    p.on('disconnected',()=>{if(!p.destroyed){say('Odnawiam połączenie…');setTimeout(()=>{if(!p.destroyed&&p.disconnected)p.reconnect()},2000)}});
-    p.on('error',e=>{if(e.type=='unavailable-id'||e.type=='network'&&!p.open){say('Odnawiam połączenie…');p.destroy();setTimeout(start,3000)}else if(e.type=='browser-incompatible')say('Ta przeglądarka nie obsługuje łączenia z telefonami.')});
-  };
-  start();
-  setInterval(()=>{for(const [k,c] of cl)if(Date.now()-c.t>12000){lost(k);k.close()}},3000);
+  if(net||FRAMED)return;
+  net={};room=sget()?.room||rid(16);try{sessionStorage.setItem('j6tel',JSON.stringify({room}))}catch{}say('Łączenie…');
+  let x;try{await lib('mqtt');x=await secure(room)}catch{net=null;return say('Brak internetu. Zamknij to okno i spróbuj ponownie.')}
+  const inq=queue(),byId=new Map();
+  const hubs=HUBS.map(u=>{
+    const h=mqtt.connect(u,{connectTimeout:8000,reconnectPeriod:4000,keepalive:30});
+    h.on('connect',()=>h.subscribe(x.top+'/gra',{qos:1},e=>{if(!e)say('')}));
+    h.on('close',()=>{if(!hubs.some(o=>o.connected))say('Odnawiam połączenie…')});
+    h.on('error',()=>{});
+    h.on('message',(t,buf)=>inq(async()=>{
+      const m=await x.dec(buf);if(typeof m?.f!='string'||!/^[a-z0-9]{16}$/.test(m.f)||typeof m.n!='number')return;
+      let k=byId.get(m.f);
+      if(!k){if(byId.size>=24)return;const out=queue();k={n:0,f:m.f,send:o=>out(async()=>{const d=await x.enc(o);if(k.h.connected)k.h.publish(x.top+'/'+m.f,d,{qos:0})})};byId.set(m.f,k)}
+      if(m.n<=k.n)return; /* powtórzona wiadomość */
+      k.n=m.n;k.h=h;
+      if(!cl.has(k)){cl.set(k,{seat:null,host:false,id:'',t:Date.now()});marks()}
+      msgIn(k,m);
+    }));
+    return h});
+  setInterval(()=>{for(const [k,c] of cl)if(Date.now()-c.t>12000)lost(k)},3000);
+  setInterval(()=>{for(const [f,k] of byId)if(!cl.has(k)&&Date.now()-k.n>36e5)byId.delete(f)},60000);
 };
 const telOpen=async()=>{
   const b=$('#tel');b.hidden=false;
   if(FRAMED){b.innerHTML=`<div><section><h2>Telefony działają w wersji na GitHubie</h2><p>Ta strona nie pozwala łączyć urządzeń. Otwórz grę tutaj i tam kliknij „Połącz telefony”:</p><p><a href="${PUB}" target="_blank" rel="noopener">${PUB}</a></p><button class="go" data-a="telx">Zamknij</button></section></div>`;return}
-  b.innerHTML=`<div><div id="qr">Tworzę kod…</div><section><h2>Telefon jako kontroler</h2><ol><li>Zeskanuj kod aparatem telefonu.</li><li>Wybierz swoje imię albo rolę prowadzącego.</li><li>Najlepiej, gdy wszyscy są w tej samej sieci Wi-Fi.</li></ol><p id="telc" style="font-weight:600"></p><p><a id="tela" target="_blank" rel="noopener"></a></p><button class="go" data-a="telx">Gotowe</button></section></div>`;
+  b.innerHTML=`<div><div id="qr">Tworzę kod…</div><section><h2>Telefon jako kontroler</h2><ol><li>Zeskanuj kod aparatem telefonu.</li><li>Wybierz swoje imię albo rolę prowadzącego.</li><li>Wystarczy internet: Wi-Fi albo dane komórkowe.</li></ol><p id="telc" style="font-weight:600"></p><p><a id="tela" target="_blank" rel="noopener"></a></p><button class="go" data-a="telx">Gotowe</button></section></div>`;
   netOn();
-  const base=location.protocol=='https:'?location.origin+location.pathname:PUB,u=base+'#tel-'+room;
+  const base=location.protocol=='https:'?location.origin+location.pathname:PUB,u=base+'?v='+VER+'#tel-'+room; /* ?v omija starą wersję zapamiętaną w telefonie */
   $('#tela').href=u;$('#tela').textContent=u;marks();
   try{await lib('qr');const q=qrcode(0,'M');q.addData(u);q.make();$('#qr').innerHTML=q.createSvgTag({scalable:true,margin:2})}catch{const e=$('#qr');if(e)e.textContent='Nie udało się pobrać kodu. Wpisz adres ręcznie.'}
 };
@@ -612,14 +631,16 @@ const telOpen=async()=>{
 const remote=()=>{
   const K='j6rem-'+REM,ss={get:()=>{try{return JSON.parse(sessionStorage.getItem(K))}catch{return null}},set:v=>{try{sessionStorage.setItem(K,JSON.stringify(v))}catch{}}};
   const me={id:rid(16),seat:null,host:false,...ss.get()};ss.set(me);
-  let v=null,pr=null,k=null,last=0,peek=false,busy=false,was='',err='';
-  const send=m=>{if(k?.open)try{k.send(m)}catch{}};
+  let v=null,k=null,x=null,last=0,seq=0,hub=-1,peek=false,was='',err='';
+  const out=queue(),inq=queue();
+  const live=()=>!!v&&Date.now()-last<11000;
+  const send=m=>{const c=k,n=seq=Math.max(seq+1,Date.now());return out(async()=>{const d=await x.enc({...m,f:me.id,n});if(c?.connected)c.publish(x.top+'/gra',d,{qos:1})})};
   const join=()=>send({t:'join',id:me.id,seat:me.seat,host:me.host});
   const LBL={intro:'Start',ready:'Pokaż pytanie',ask:'Pytanie przeczytane, start czasu',time:'Pokaż odpowiedź',buzz:'Nikt nie wie',none:'Dalej'};
   const b=(t,a,c='',x='')=>`<button class="${c}" data-r="${a}" ${x}>${t}</button>`;
   const picks=()=>`<div class="who2">${v.pl.map((p,i)=>p.can?b(esc(p.n)+(i==v.cur?' (na siebie)':''),'pick','go',`data-v="${i}"`):'').join('')}</div>`;
   const draw=()=>{
-    if(!v||!k?.open){app.innerHTML=`<div class="rem"><h2>Jeden z sześciu</h2><p>${err||'Łączę z grą…'}</p><p>Gra musi być otwarta na komputerze. Połączcie telefon i komputer z tą samą siecią Wi-Fi.</p></div>`;return}
+    if(!live()){app.innerHTML=`<div class="rem"><h2>Jeden z sześciu</h2><p>${err||'Łączę z grą…'}</p><p>Gra musi być otwarta na komputerze. Jeśli to trwa długo, zeskanuj kod jeszcze raz.</p></div>`;return}
     if(document.activeElement?.id=='me'&&v.setup&&me.seat!=null)return;
     const i=v.pl.findIndex(p=>p.l===me.seat),p=v.pl[i];
     if(!p&&!me.host){app.innerHTML=`<div class="rem"><h2>Kim jesteś?</h2><div class="who2">${v.pl.map(p=>b(esc(p.n)+(p.tel?' (zajęte)':''),'seat','',`data-v="${p.l}" ${p.tel?'disabled':''}`)).join('')}</div>${v.setup&&v.room?b('Dołącz jako nowy gracz','new','ghost'):''}${b('Tylko prowadzę grę','host','go')}<p>Prowadzący steruje pytaniami i może podejrzeć odpowiedź.</p></div>`;return}
@@ -662,27 +683,24 @@ const remote=()=>{
   });
   addEventListener('input',e=>{if(e.target.id=='me')send({t:'name',name:e.target.value})});
   addEventListener('focusout',e=>{if(e.target.id=='me')setTimeout(draw,150)});
-  const again=ms=>{if(busy)return;busy=true;setTimeout(()=>{busy=false;link()},ms)};
+  /* łączy z kolejnym serwerem, aż odezwie się gra */
   const link=()=>{
-    if(k?.open&&Date.now()-last<11000)return;
-    try{k?.close()}catch{}
-    if(!pr||pr.destroyed){pr=new Peer();pr.on('open',link);pr.on('error',e=>{err=e.type=='peer-unavailable'?'Nie widzę gry. Czekam, aż będzie otwarta na komputerze…':e.type=='browser-incompatible'?'Ta przeglądarka nie obsługuje połączenia. Spróbuj w Chrome albo Safari.':'Kłopot z połączeniem, próbuję ponownie…';draw();again(3000)});return}
-    if(pr.disconnected){pr.reconnect();return again(2500)}
-    if(!pr.open)return again(1500);
-    const c=k=pr.connect('j6-'+REM,{reliable:true,serialization:'json'});last=Date.now();
-    c.on('open',()=>{last=Date.now();err='';join()});
-    c.on('data',m=>{if(c!=k)return;last=Date.now();if(m?.t!='s')return;
-      if(v?.q!=m.q)peek=false;v=m;
-      if(!m.me.ok)return; /* gra nie zna jeszcze roli tego telefonu */
+    try{k?.end(true)}catch{}
+    hub=(hub+1)%HUBS.length;last=Date.now();
+    const c=k=mqtt.connect(HUBS[hub],{connectTimeout:6000,reconnectPeriod:0,keepalive:30});
+    c.on('connect',()=>c.subscribe(x.top+'/'+me.id,{qos:0},e=>{if(e||c!=k)return;err=v?'':'Szukam gry na komputerze…';if(!live())draw();join()}));
+    c.on('error',()=>{});
+    c.on('message',(t,buf)=>inq(async()=>{
+      const m=await x.dec(buf);if(c!=k)return;last=Date.now();if(m?.t!='s')return;
+      if(!m.me.ok)return void join(); /* gra odświeżona, przypomnij rolę */
       me.seat=m.me.seat;me.host=m.me.host;ss.set(me);
-      draw();
-      const i=m.pl.findIndex(p=>p.l===me.seat),now=m.ph+m.cur;if(i>=0&&m.cur==i&&now!=was&&['ready','ask','pick'].includes(m.ph))navigator.vibrate?.([80,60,80]);was=now});
-    c.on('close',()=>{if(c==k){draw();again(1000)}});c.on('error',()=>{if(c==k)again(2000)});
+      if(v?.q!=m.q)peek=false;v=m;err='';draw();
+      const i=m.pl.findIndex(p=>p.l===me.seat),now=m.ph+m.cur;if(i>=0&&m.cur==i&&now!=was&&['ready','ask','pick'].includes(m.ph))navigator.vibrate?.([80,60,80]);was=now}));
   };
-  setInterval(()=>{if(k?.open)send({t:'ping'});if(Date.now()-last>11000&&got.ok){draw();again(0)}},3000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){send({t:'ping'});if(!k?.open)again(0)}});
+  setInterval(()=>{if(!x)return;if(k?.connected)send({t:'ping'});if(Date.now()-last>(v?11000:7000)){v=null;draw();link()}},2500);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&x){if(k?.connected)send({t:'ping'});else link()}});
   draw();
-  const go=()=>lib('peer').then(()=>{got.ok=true;link()},()=>{err='Brak internetu, próbuję ponownie…';draw();setTimeout(go,3000)});go();
+  const go=()=>lib('mqtt').then(async()=>{x=await secure(REM);link()}).catch(()=>{err='Brak internetu, próbuję ponownie…';draw();setTimeout(go,3000)});go();
 };
 let yr=new Date().getFullYear();
 const tick=()=>{const n=new Date(),y=n.getFullYear();if(y!=yr){yr=y;party()}
@@ -695,7 +713,7 @@ const ren=g=>{if(g?.st==1)g.st=2; /* dawny etap pierwszy */if(g?.pl)g.pl.forEach
 const boot=d=>{C={...C,...load('j6cfg',{}),...d?.C};if(!C.looks){C.names=C.names.map((n,i)=>n==OLD[i]?NEW[i]:n);C.looks=C.names.map((_,i)=>i)}S=ren(d?.S??load('j6game',null));H=(d?.H??[]).map(h=>JSON.stringify(ren(JSON.parse(h))));draw2()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({C,S,H:H.slice(-20)}));
 addEventListener('hashchange',()=>location.reload());
-if(REM)remote();else{hot?.ready?hot.ready(boot):boot(hot?.data);if(load('j6tel',null)?.on)netOn()}
+if(REM)remote();else{hot?.ready?hot.ready(boot):boot(hot?.data);if(sget())netOn()}
 }
 </script>
 </body>
