@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jeden z sześciu</title>
+<meta name="claude:search" content="Sylwestrowy teleturniej wiedzy dla dwóch do dziesięciu osób, z edycją listy graczy przed startem, w stylu polskiego quizu Jeden z dziesięciu. Gracze stoją za pulpitami, tracą życia po błędnych odpowiedziach i walczą w finale na przyciski. Pytania dobierane są osobno dla dzieci i dorosłych. Bordowa scena z kurtyną, postacie w imprezowych czapkach, własne pytania i odliczanie do północy. Party quiz, trivia game show.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Outfit:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--wine:#5d0f2c;--deep:#35061a;--cream:#f9e9c6;--ink:#2b0615;--teal:#1fd6c4;--red:#d3203f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--cream);font:17px/1.45 Outfit,"Segoe UI",sans-serif;overflow-x:clip;background:var(--wine)}
+#app{min-height:100%;display:flex;flex-direction:column;background:
+ linear-gradient(#0000 60%,#35061acc),
+ repeating-linear-gradient(90deg,#7a1639 0,#5d0f2c 34px,#470a21 58px,#7a1639 84px)}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px max(3vw,16px);background:var(--deep)}
+h1{font:400 28px/1.05 Limelight,Georgia,serif;margin:0}
+#clock{margin-left:auto;font-variant-numeric:tabular-nums}
+#clock b{font-size:20px}
+button,select,textarea,input{font:inherit;font-size:max(16px,1em)}
+button{min-height:46px;padding:8px 18px;border:0;border-radius:8px;background:var(--cream);color:var(--ink);font-weight:600;cursor:pointer}
+button.go{background:var(--teal);color:#04312c}
+button.bad{background:var(--red);color:#fff}
+button.ghost{background:#ffffff1f;color:var(--cream)}
+button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){filter:brightness(1.1)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+kbd{font:inherit;font-size:14px;opacity:.75;margin-left:6px}
+main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1400px;margin:auto;padding:20px max(3vw,16px) 0;gap:14px}
+.board{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;background:var(--cream);color:var(--ink);border-radius:18px;padding:clamp(18px,3vw,40px);box-shadow:0 0 0 6px #35061a,0 0 0 9px #e8c987,0 20px 40px #0006;min-height:250px}
+.board h2{font:400 clamp(30px,4.4vw,52px)/1.08 Limelight,Georgia,serif;margin:0;text-wrap:balance}
+.board p{margin:0;max-width:62ch}
+.q{font-size:clamp(24px,3.3vw,46px);line-height:1.2;font-weight:600;max-width:26em;text-wrap:balance}
+.ans{font-size:clamp(26px,3.6vw,50px);line-height:1.15;font-weight:700;background:#0b6f66;color:#fff;border-radius:10px;padding:8px 24px}
+.who{font-weight:600;font-size:clamp(18px,1.8vw,24px)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.board .ghost{background:#2b061518;color:var(--ink)}
+.bar{width:min(560px,100%);height:16px;border-radius:8px;background:#2b061522;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);transform-origin:left;animation:t linear forwards}
+@keyframes t{to{transform:scaleX(0)}}
+#msg{min-height:26px;text-align:center;font-size:clamp(17px,1.6vw,22px);font-weight:600}
+.stage{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(4px,1vw,16px);align-items:start}
+.p{position:relative;padding:0;margin:0;background:none;color:inherit;text-align:center;border-radius:0;display:block;width:100%}
+.edit{display:flex;gap:4px;margin-top:4px}.edit .age{flex:1;padding:6px 0;font-size:15px}.edit .del{width:36px;padding:0;flex:none}
+@media(max-width:1000px){.stage.many{grid-template-columns:repeat(5,minmax(0,1fr))}.edit{flex-wrap:wrap}.edit .age{flex:1 1 60px}.edit .del{flex:1 1 34px}}
+.p svg{display:block;width:100%;max-width:190px;max-height:34vh;margin:auto}
+.p.on svg{filter:drop-shadow(0 0 14px #fff3c9)}
+.p.out{opacity:.38}
+button.p:disabled:not(.out){opacity:1}
+button.p.can{cursor:pointer}
+.p.can .desk{fill:var(--teal)}
+.p input{width:100%;text-align:center;padding:9px 4px;border:0;border-radius:6px;background:#fff;color:var(--ink);font-weight:600}
+.nm{font-weight:700;font-size:clamp(14px,1.6vw,22px);line-height:1.15;overflow-wrap:anywhere;padding:2px 4px}
+.pts{font-size:clamp(20px,2.2vw,32px);font-weight:700;color:var(--teal);line-height:1.2}
+.floor{background:var(--deep);padding:10px max(3vw,16px) 16px;min-height:20px;display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;align-items:center}
+.set{width:100%;max-width:1400px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:26px}
+.set h3{margin:0 0 6px;font-size:20px}.set label{display:block;margin:0 0 12px}.set p,.set ol{margin:0 0 10px}.set ol{padding-left:22px}
+.set select,.set textarea{display:block;width:100%;margin-top:4px;padding:9px;border:0;border-radius:6px;background:var(--cream);color:var(--ink)}
+.set input[type=checkbox]{width:22px;height:22px;vertical-align:middle;margin-right:8px;accent-color:var(--teal)}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#fx i{position:absolute;top:-20px;width:10px;height:16px;animation:f linear forwards}
+@keyframes f{to{transform:translate(var(--x),110vh) rotate(900deg)}}
+@media(max-width:640px){.stage,.stage.many{grid-template-columns:repeat(3,minmax(0,1fr))}.p{top:0!important}.p svg{max-width:112px;max-height:none}.board{min-height:230px}}
+@media(max-height:860px) and (min-width:641px){.p svg{max-height:26vh}.board{padding:14px 24px;gap:11px;min-height:220px}main{gap:8px}.floor{padding-block:6px}.pts{font-size:22px}}
+@media(prefers-reduced-motion:reduce){#fx{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="fx"></div>
+<script>
+{
+/* Pytania: "pytanie|odpowiedź". D: dorośli, K: dzieci około 11 lat, W: wspólne, na przyciski */
+const Q={D:`Z jakiego kraju pochodzi szampan?|Z Francji
+Który z krajów wita Nowy Rok wcześniej: Japonia czy Australia (Sydney)?|Australia
+Jak nazywa się szkockie święto Nowego Roku?|Hogmanay
+Jaka szkocka pieśń do słów Roberta Burnsa towarzyszy witaniu Nowego Roku?|Auld Lang Syne
+Od jakiego znaku zaczyna się zodiak?|Baran
+Pod jakim znakiem zodiaku rodzą się osoby z 1 stycznia?|Koziorożec
+Od imienia którego rzymskiego boga pochodzi łacińska nazwa stycznia?|Janusa
+Jak potocznie nazywa się ostatnia zabawa karnawału, tuż przed Popielcem?|Śledzik (ostatki)
+Które brazylijskie miasto słynie z największego karnawału?|Rio de Janeiro
+Jaka jest stolica Australii?|Canberra
+Jaka jest stolica Kanady?|Ottawa
+Jaka jest stolica Turcji?|Ankara
+Jaka jest stolica Szwajcarii (siedziba władz)?|Berno
+Jaka jest stolica Nowej Zelandii?|Wellington
+Jaka jest stolica Maroka?|Rabat
+Jaka jest stolica Islandii?|Reykjavik
+Jakie jest największe jezioro w Polsce?|Śniardwy
+Jakie jest najgłębsze jezioro w Polsce?|Hańcza
+W jakim mieście znajduje się Ostrów Tumski z najstarszą polską katedrą?|W Poznaniu
+Nad jaką rzeką leży Wrocław?|Nad Odrą
+Nad jaką rzeką leży Poznań?|Nad Wartą
+Jaka jest najwyższa góra Afryki?|Kilimandżaro
+W jakim kraju leży Machu Picchu?|W Peru
+Jakie miasto leży na dwóch kontynentach nad Bosforem?|Stambuł
+Jaki jest symbol chemiczny złota?|Au
+Jaki jest symbol chemiczny żelaza?|Fe
+Jaki gaz stanowi większość ziemskiej atmosfery?|Azot
+Ile kości ma dorosły człowiek?|206
+Ile zębów ma dorosły człowiek razem z ósemkami?|32
+Jaki narząd wytwarza insulinę?|Trzustka
+W którym roku uchwalono Konstytucję 3 maja?|1791
+W którym roku Polska odzyskała niepodległość?|1918
+W którym roku Polska wstąpiła do Unii Europejskiej?|2004
+Który król przeniósł dwór z Krakowa do Warszawy?|Zygmunt III Waza
+W którym roku upadł mur berliński?|1989
+Kto był pierwszym Polakiem w kosmosie?|Mirosław Hermaszewski
+Kto był pierwszym człowiekiem w kosmosie?|Jurij Gagarin
+W którym roku zatonął Titanic?|1912
+Kto był pierwszym prezydentem Stanów Zjednoczonych?|George Washington
+Kto napisał „Lalkę”?|Bolesław Prus
+Kto napisał „Wesele”, dramat o ślubie w Bronowicach?|Stanisław Wyspiański
+Za jaką powieść Władysław Reymont dostał Nagrodę Nobla?|„Chłopi”
+Jak nazywa się wiedźmin, bohater książek Sapkowskiego?|Geralt (z Rivii)
+Kto napisał „Solaris”?|Stanisław Lem
+Jak miała na imię siostra Balladyny?|Alina
+Kto napisał „Romea i Julię”?|William Szekspir
+Kto namalował „Bitwę pod Grunwaldem”?|Jan Matejko
+Kto namalował „Gwiaździstą noc”?|Vincent van Gogh
+W którym muzeum wisi „Mona Lisa”?|W Luwrze
+W jakim mieście można zobaczyć „Damę z gronostajem”?|W Krakowie
+Jak nazywał się pies z „Czterech pancernych”?|Szarik
+Kto wyreżyserował „Misia”?|Stanisław Bareja
+Kto wyreżyserował „Titanica” i „Avatara”?|James Cameron
+Kto wyreżyserował „Idę”?|Paweł Pawlikowski
+Jaki zespół nagrał „Dancing Queen” i „Happy New Year”?|ABBA
+Z jakiego kraju pochodził zespół ABBA?|Ze Szwecji
+Kto był wokalistą zespołu Queen, który napisał „Bohemian Rhapsody”?|Freddie Mercury
+Kto śpiewał „Małgośkę”?|Maryla Rodowicz
+Jaki zespół nagrał „Autobiografię”?|Perfect
+Jaki zespół rozsławił „Jesteś szalona”, wielki przebój disco polo?|Boys
+Kto nagrał „Przez twe oczy zielone”?|Zenek Martyniuk (Akcent)
+Z jakiego miasta pochodzili Beatlesi?|Z Liverpoolu
+Ile klawiszy ma standardowy fortepian?|88
+Ile strun mają klasyczne skrzypce?|Cztery
+Ile kilometrów, w zaokrągleniu do pełnych, ma maraton?|42
+Ile dołków ma pełne pole golfowe?|18
+Ile kart jest w talii do brydża?|52
+Z jakiego zboża robi się tradycyjnie japońską sake?|Z ryżu
+Z jakiego kraju pochodzi feta?|Z Grecji
+Jaki alkohol jest bazą mojito?|Rum
+Jaki ser jest tradycyjnym składnikiem tiramisu?|Mascarpone
+Jakie miasto słynie z rogali świętomarcińskich?|Poznań
+Ile to jest 15 procent z 200?|30
+Jaką liczbę zapisano rzymskimi cyframi XL?|40
+Jaka jest najmniejsza liczba pierwsza?|Dwa
+Ile minut ma doba?|1440
+Kto założył firmę Microsoft razem z Paulem Allenem?|Bill Gates
+Co oznacza skrót WWW?|World Wide Web
+Ile bitów ma jeden bajt?|Osiem
+W którym roku Polska wstąpiła do NATO?|1999
+W którym roku przeprowadzono denominację złotego?|1995
+Kto był prezydentem Polski w latach 1995–2005?|Aleksander Kwaśniewski
+W którym roku Karol Wojtyła został papieżem?|1978
+W którym roku doszło do katastrofy w Czarnobylu?|1986
+Kto dostał literacką Nagrodę Nobla w 1996 roku?|Wisława Szymborska
+Jak ma na imię głowa rodziny w „Świecie według Kiepskich”?|Ferdynand
+Jaki zawód wykonywał Karol Krawczyk w „Miodowych latach”?|Motorniczy tramwaju
+W jakiej miejscowości działa szpital z „Na dobre i na złe”?|W Leśnej Górze
+Kto wygrał pierwszą polską edycję „Big Brothera”?|Janusz Dzięcioł
+Kto zagrał Franza Maurera w „Psach”?|Bogusław Linda
+Kto zagrał taksówkarza Jurka Kilera w filmie „Kiler”?|Cezary Pazura
+Kto wyreżyserował „Seksmisję” i „Kilera”?|Juliusz Machulski
+Jaka gra była hitem telefonów Nokia 3310?|Snake (Wąż)
+Jaki symbol pokazywał dostępność w Gadu-Gadu?|Słoneczko
+Jak nazywało się japońskie elektroniczne zwierzątko z lat 90.?|Tamagotchi
+Jaki zespół nagrał „Wannabe”?|Spice Girls
+Kto był wokalistą Nirvany?|Kurt Cobain
+Kto śpiewał „…Baby One More Time”?|Britney Spears
+Kto śpiewał „My Heart Will Go On” z „Titanica”?|Céline Dion
+Kto śpiewał z zespołem Varius Manx „Zanim zrozumiesz”?|Anita Lipnicka
+Jakiego koloru pigułkę połknął Neo w „Matriksie”?|Czerwoną
+Jak nazywała się kawiarnia z serialu „Przyjaciele”?|Central Perk
+Ile procent wynosi podstawowa stawka VAT w Polsce?|23
+Do końca którego miesiąca składa się zwykle roczny PIT?|Kwietnia`,
+K:`Kto napisał „Akademię pana Kleksa”?|Jan Brzechwa
+Jak miała na imię dziewczynka, z którą Staś wędrował w powieści „W pustyni i w puszczy”?|Nel
+Kto napisał „Dzieci z Bullerbyn”?|Astrid Lindgren
+Jak ma na imię lew z „Opowieści z Narnii”?|Aslan
+Jak ma na imię najlepszy przyjaciel Harry'ego Pottera?|Ron (Weasley)
+Do którego domu w Hogwarcie należał Harry Potter?|Gryffindor
+W jaką grę na miotłach grają czarodzieje w „Harrym Potterze”?|Quidditch
+Jak ma na imię łysy wojownik, towarzysz Kajka z polskiego komiksu?|Kokosz
+Jak ma na imię siostra Elsy z „Krainy lodu”?|Anna
+Jak nazywa się bałwanek z „Krainy lodu”?|Olaf
+Jakim gatunkiem ryby jest Nemo?|Błazenek
+Jak ma na imię lwiątko, bohater „Króla Lwa”?|Simba
+Komu służą Minionki w filmie „Jak ukraść Księżyc”?|Gru
+Jak ma na imię żona Shreka?|Fiona
+Jaki owoc najbardziej lubią Minionki?|Banany
+Jak ma na imię kowboj z „Toy Story”?|Chudy
+Jak nazywa się zielony potwór z Minecrafta, który wybucha?|Creeper
+Z czego buduje się portal do Netheru w Minecrafcie?|Z obsydianu
+Jak nazywa się waluta w Robloksie?|Robuxy
+Jak ma na imię brat Mario z gier Nintendo?|Luigi
+Jakiego koloru jest Pikachu?|Żółtego
+Jaką mocą atakuje Pikachu?|Prądem (elektrycznością)
+Jak naprawdę nazywa się Spider-Man?|Peter Parker
+W jakim mieście działa Batman?|W Gotham
+Ile to jest 9 razy 6?|54
+Ile to jest 12 razy 5?|60
+Ile to jest połowa z 90?|45
+Ile to jest 100 odjąć 37?|63
+Ile to jest 81 podzielić przez 9?|9
+Ile stopni ma kąt prosty?|90
+Ile wierzchołków ma sześcian?|Osiem
+Ile metrów ma kilometr?|1000
+Ile gramów ma kilogram?|1000
+Ile sekund ma minuta?|60
+Ile minut mają dwie i pół godziny?|150
+Jaki jest obwód kwadratu o boku 5 centymetrów?|20 centymetrów
+Ile dni ma luty w zwykłym roku?|28
+Ile miesięcy w roku ma dokładnie 30 dni?|Cztery
+Jak nazywa się wynik mnożenia?|Iloczyn
+Jak nazywa się wynik dodawania?|Suma
+Jaka część mowy odpowiada na pytania: kto? co?|Rzeczownik
+Jaka część mowy nazywa czynności?|Czasownik
+Ile przypadków ma język polski?|Siedem
+Jak brzmi liczba mnoga słowa „człowiek”?|Ludzie
+Jak po angielsku powiesz „motyl”?|Butterfly
+Jak po angielsku powiesz „czwartek”?|Thursday
+Jak po angielsku powiesz „śnieg”?|Snow
+Jakie kolory ma polska flaga?|Biały i czerwony
+Jaki ptak jest w godle Polski?|Orzeł (bielik)
+Jakie miasto było stolicą Polski przed Warszawą?|Kraków
+Pod jakim wzgórzem mieszkał według legendy krakowski smok?|Pod Wawelem
+Kto według legendy założył Gniezno?|Lech
+Jaki książę ochrzcił Polskę?|Mieszko I
+Jak miała na imię żona Mieszka I?|Dobrawa
+Dokończ tytuł polskiego hymnu: „Mazurek…”|Dąbrowskiego
+Jakie morze leży na północy Polski?|Bałtyckie
+Jakie góry są najwyższe w Polsce?|Tatry
+Na jakim kontynencie leży Egipt?|W Afryce
+Na jakim kontynencie żyją dziko kangury?|W Australii
+Na którym biegunie żyją niedźwiedzie polarne?|Północnym
+Jak nazywa się przyrząd wskazujący północ?|Kompas
+Jak nazywa się dziecko konia?|Źrebię
+Ile nóg ma owad?|Sześć
+Jak oddychają ryby?|Skrzelami
+W co zmienia się gąsienica, zanim zostanie motylem?|W poczwarkę
+Jakie zwierzę buduje żeremia i tamy na rzekach?|Bóbr
+Jakie zwierzę jest najwyższe na świecie?|Żyrafa
+Jakie drzewo iglaste gubi igły na zimę?|Modrzew
+Z jakiego drzewa pochodzą żołędzie?|Z dębu
+Jaki narząd pompuje krew?|Serce
+W ilu stopniach Celsjusza zamarza woda?|W zero stopni
+W ilu stopniach Celsjusza wrze woda na poziomie morza?|W stu stopniach
+Jak nazywa się naturalny satelita Ziemi?|Księżyc
+Ile planet jest w Układzie Słonecznym?|Osiem
+Która planeta słynie z wielkich, widocznych pierścieni?|Saturn
+Jaki kolor powstanie ze zmieszania żółtej i niebieskiej farby?|Zielony
+Jaki kolor powstanie ze zmieszania czerwonej i żółtej farby?|Pomarańczowy
+Ile graczy jednej drużyny koszykówki jest naraz na boisku?|Pięciu
+Jaka figura szachowa porusza się w kształcie litery L?|Skoczek (koń)
+Jaką kartkę pokazuje sędzia, gdy wyrzuca piłkarza z boiska?|Czerwoną`,
+W:`Od imienia którego papieża pochodzi nazwa Sylwester?|Sylwestra I
+Ile winogron jedzą Hiszpanie o północy w sylwestra?|Dwanaście
+Na jakim nowojorskim placu o północy opuszcza się świetlną kulę?|Times Square
+W którym kraju wynaleziono fajerwerki?|W Chinach
+Ile dni ma rok przestępny?|366
+Jak nazywa się ostatni czwartek przed Wielkim Postem?|Tłusty czwartek
+Jaki jest najwyższy szczyt Polski?|Rysy
+Jaka jest najdłuższa rzeka w Polsce?|Wisła
+Ile województw ma Polska?|16
+Z iloma państwami graniczy Polska?|Z siedmioma
+Jaki jest największy ocean świata?|Ocean Spokojny
+Jaki kraj ma kształt przypominający but?|Włochy
+Która planeta leży najbliżej Słońca?|Merkury
+Jaka jest największa planeta Układu Słonecznego?|Jowisz
+Która planeta nazywana jest Czerwoną Planetą?|Mars
+Ile serc ma ośmiornica?|Trzy
+Jakie zwierzę jest najszybsze na lądzie?|Gepard
+Jaki jest największy ssak świata?|Płetwal błękitny
+Jaki ssak potrafi aktywnie latać?|Nietoperz
+Ile nóg ma pająk?|Osiem
+Jak nazywa się dziecko owcy?|Jagnię
+Co jedzą prawie wyłącznie koale?|Liście eukaliptusa
+W którym roku odbył się chrzest Polski?|966
+W którym roku rozegrała się bitwa pod Grunwaldem?|1410
+Kto był pierwszym koronowanym królem Polski?|Bolesław Chrobry
+Kto pierwszy stanął na Księżycu?|Neil Armstrong
+Kto napisał „Pana Tadeusza”?|Adam Mickiewicz
+Jaki jest zawód Sherlocka Holmesa?|Detektyw
+Jak nazywa się szkoła magii Harry'ego Pottera?|Hogwart
+Kto namalował „Mona Lisę”?|Leonardo da Vinci
+W jakim mieście gubi się Kevin w drugiej części filmu?|W Nowym Jorku
+Kto grał Kevina w filmie „Kevin sam w domu”?|Macaulay Culkin
+Jak nazywa się statek Hana Solo?|Sokół Millennium
+Jak nazywa się zielony ogr z bagna?|Shrek
+Kogo nazywano królem popu?|Michaela Jacksona
+W jakiej miejscowości urodził się Fryderyk Chopin?|W Żelazowej Woli
+Ilu zawodników jednej drużyny piłkarskiej przebywa na boisku?|Jedenastu
+Ilu siatkarzy jednej drużyny gra jednocześnie na boisku?|Sześciu
+W jakiej dyscyplinie sportu startował Adam Małysz?|Skoki narciarskie
+W jakiej dyscyplinie sportu gra Iga Świątek?|Tenis
+Co ile lat odbywają się letnie igrzyska olimpijskie?|Co cztery lata
+Ile kół jest na fladze olimpijskiej?|Pięć
+Ile pól ma szachownica?|64
+Jaki jest główny składnik guacamole?|Awokado
+Z jakiego warzywa robi się tradycyjny barszcz czerwony?|Z buraków
+Ile to jest 7 razy 8?|56
+Ile boków ma sześciokąt?|Sześć`};
+const BASE=Object.entries(Q).flatMap(([g,t])=>t.split('\n').map(l=>[...l.split('|'),g]));
+const TASKS=['zaśpiewaj refren dowolnej piosenki ABBY','złóż wszystkim noworoczne życzenia głosem lektora','zatańcz 20 sekund bez muzyki','powiedz trzy postanowienia noworoczne, których nie dotrzymasz','zrób pozę z okładki płyty disco polo','dolej wszystkim napojów','opowiedz najgorszy dowcip, jaki znasz','przez 5 minut mów o sobie w trzeciej osobie','zagraj na niewidzialnej gitarze solo życia','wymyśl toast, który się rymuje','zrób wszystkim grupowe zdjęcie','pokaż fajerwerki samym głosem i rękami'];
+const KEYS=['A','H','L'],esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const $=s=>document.querySelector(s),app=$('#app');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let C={kids:[false,false,false,false,false,false],names:['Gracz 1','Gracz 2','Gracz 3','Gracz 4','Gracz 5','Gracz 6'],sec:5,fin:20,own:'',only:false,tasks:true,snd:true},S=null,H=[],tm=0,ac;
+
+/* dźwięk */
+const beep=(f,d=.15,w=0,type='triangle')=>{if(!C.snd)return;try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+w;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}};
+const good=()=>[523,659,784].forEach((f,i)=>beep(f,.25,i*.09)),wrong=()=>{beep(170,.5,0,'sawtooth');beep(120,.6,.15,'sawtooth')};
+const party=()=>{$('#fx').innerHTML=Array.from({length:110},()=>`<i style="left:${Math.random()*100}%;background:${['#1fd6c4','#f9e9c6','#d3203f','#ff9fb5'][Math.random()*4|0]};--x:${Math.random()*200-100}px;animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*1.5}s"></i>`).join('');setTimeout(()=>$('#fx').innerHTML='',7500);[523,523,523,698,880].forEach((f,i)=>beep(f,.4,i*.16))};
+
+/* pytania */
+const own=()=>C.own.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>[x[0],x[1],/^dzie/i.test(x[2])?'K':/^doro/i.test(x[2])?'D':'X']);
+const deck=()=>{const used=new Set(load('j6used',[])),b=shuf(BASE),fresh=[...b.filter(q=>!used.has(q[0])),...b.filter(q=>used.has(q[0]))],o=shuf(own());if(C.only&&o.length)return o;const r=[];while(fresh.length||o.length){if(o.length)r.push(o.pop());if(fresh.length)r.push(fresh.shift())}return r};
+/* i<0: pytanie na przyciski, wspólne, gdy w finale są i dzieci, i dorośli */
+const draw=i=>{
+  const g=k=>S.pl[k].k?'K':'D',f=[...new Set((S.tie||alive()).map(g))];
+  const want=i>=0?[g(i)+'X','W']:[f.length>1?'WX':f[0]+'WX'];
+  const find=()=>{for(const w of want){const n=S.deck.findIndex(q=>w.includes(q[2]));if(n>=0)return n}return -1};
+  if(!S.deck.length||!S.deck[0][2])S.deck=deck();
+  let n=find();if(n<0){S.deck=deck();n=find()}
+  S.q=S.deck.splice(Math.max(n,0),1)[0];
+  const u=load('j6used',[]);u.push(S.q[0]);save('j6used',u.slice(-150))};
+
+/* zasady */
+const alive=()=>S.pl.map((p,i)=>i).filter(i=>!S.pl[i].out);
+const elig=i=>!S.pl[i].out;
+const nm=i=>S.pl[i].n;
+const drop=i=>{S.pl[i].out=true;S.msg+=` ${nm(i)} odpada z gry.`+(C.tasks?` Zadanie: ${TASKS[S.task++%TASKS.length]}.`:'')};
+const intro=st=>{S.st=st;S.ph='intro';S.cur=-1};
+const start=()=>{S={st:C.names.length>3?2:3,ph:'intro',pl:C.names.map((n,i)=>({l:C.looks[i],k:!!C.kids[i],n:n.trim()||'Gracz '+(i+1),ch:3,pts:0,hit:0,out:false})),cur:-1,lead:-1,deck:deck(),q:null,msg:'',fq:0,lim:C.fin,tie:null,task:Math.random()*12|0}};
+const ready=i=>{S.cur=i;S.ph='ready'};
+const buzzers=()=>S.tie||alive();
+const toFinal=()=>{S.pl.forEach(p=>{if(!p.out)p.ch=3});S.lead=-1;intro(3)};
+const finish=()=>{S.ph='end';S.st=4;const a=alive();S.win=a.length==1?a:[...a].sort((x,y)=>S.pl[y].pts-S.pl[x].pts||S.pl[y].ch-S.pl[x].ch).slice(0,1);S.cur=S.win[0];party()};
+const finalNext=()=>{
+  if(alive().length<2)return finish();
+  if(S.fq>=S.lim){
+    const a=alive(),v=i=>S.pl[i].pts*10+S.pl[i].ch,m=Math.max(...a.map(v)),t=a.filter(i=>v(i)==m);
+    if(t.length<2)return finish();
+    S.tie=t;S.lead=-1;S.msg+=' Remis! Dogrywka na przyciski.';
+  }
+  if(S.lead>=0){S.cur=S.lead;S.ph='pick'}else{S.cur=-1;S.ph='ready'}
+};
+const judge=ok=>{
+  const i=S.cur,p=S.pl[i];ok?good():wrong();
+  S.msg=ok?`${p.n}: dobrze!`:`${p.n}: źle, minus jedno życie.`;
+  if(!ok)p.ch--;
+  if(S.st==2){
+    if(ok){S.lead=i;S.ph='pick';return}
+    if(S.lead==i)S.lead=-1;
+    if(p.ch<1){drop(i);if(alive().length==3)return toFinal()}
+    if(S.lead>=0){S.cur=S.lead;S.ph='pick'}else{let k=i;do k=(k+1)%S.pl.length;while(S.pl[k].out);ready(k)}
+    return;
+  }
+  if(ok){const g=S.self?20:10;p.pts+=g;p.hit++;S.msg=`${p.n}: dobrze, +${g} punktów!`;
+    S.lead=i;
+  }else{if(S.lead==i)S.lead=-1;if(p.ch<1)drop(i)}
+  S.self=false;finalNext();
+};
+const ask=i=>{draw(i);S.cur=i;S.msg='';if(S.st==3)S.fq++;S.ph=i<0?'buzz':'ask'};
+
+/* sterowanie */
+const push=()=>{H.push(JSON.stringify(S));if(H.length>80)H.shift()};
+const act=(a,v)=>{
+  if(a=='undo'){if(H.length){S=JSON.parse(H.pop());draw2()}return}
+  if(a=='snd'){C.snd=!C.snd;save('j6cfg',C);return draw2()}
+  if(a=='add'){if(S||C.names.length>=LOOK.length)return;C.names.push('');C.kids[C.names.length-1]=false;C.looks.push(LOOK.findIndex((_,l)=>!C.looks.includes(l)));save('j6cfg',C);draw2();return $('#n'+(C.names.length-1)).focus()}
+  if(a=='del'){if(S||C.names.length<3)return;[C.names,C.kids,C.looks].forEach(x=>x.splice(v,1));save('j6cfg',C);return draw2()}
+  if(a=='kid'){C.kids[v]=!C.kids[v];save('j6cfg',C);return draw2()}
+  if(a=='start'){H=[];start();beep(660);return draw2()}
+  if(a=='new'){if(S.ph!='end'&&!S.quit){S.quit=true;return draw2()}S=null;H=[];return draw2()}
+  if(a=='stay'){S.quit=false;return draw2()}
+  if(!S)return;
+  const ph=S.ph;S.quit=false;
+  const ok={go:['intro','ready','ask','time','buzz','none'].includes(ph),yes:ph=='reveal',no:ph=='reveal',p:ph=='pick'||ph=='buzz'}[a];
+  if(!ok)return;
+  if(a=='p'){if(!elig(v)||ph=='buzz'&&!buzzers().includes(v))return}
+  push();
+  if(a=='yes'||a=='no')judge(a=='yes');
+  else if(a=='p'){
+    if(ph=='buzz'){S.cur=v;S.ph='time';beep(880,.3,0,'square')}
+    else{S.self=S.st==3&&v==S.cur;ask(v);beep(600)}
+  }
+  else if(ph=='intro'){S.msg='';if(S.st==3)finalNext();else ready(alive()[0])}
+  else if(ph=='ready')ask(S.cur);
+  else if(ph=='ask')S.ph='time';
+  else if(ph=='time')S.ph='reveal';
+  else if(ph=='buzz')S.ph='none';
+  else if(ph=='none'){S.msg='Nikt się nie zgłosił.';finalNext()}
+  draw2();
+};
+addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,+b.dataset.v)});
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!S)return;
+  const k=e.key.toUpperCase();
+  if(k==' '){e.preventDefault();act('go')}
+  else if(k=='T')act('yes');else if(k=='N')act('no');else if(k=='U')act('undo');
+  else if(S.ph=='buzz'&&KEYS.includes(k)){const i=alive()[KEYS.indexOf(k)];if(i!=null)act('p',i)}
+  else if(S.ph=='pick'&&/^[0-9]$/.test(k)&&S.pl[(+k+9)%10])act('p',(+k+9)%10);
+});
+addEventListener('input',e=>{const t=e.target;if(t.dataset.n)C.names[t.dataset.n]=t.value;else if(t.dataset.c)C[t.dataset.c]=t.type=='checkbox'?t.checked:t.tagName=='SELECT'?+t.value:t.value;save('j6cfg',C);const n=$('#own-n');if(n)n.textContent=own().length});
+
+/* rysunek */
+/* Postacie. Układ każdej: środek twarzy w (0,0), broda w y=36, ramiona od y=56.
+   back: włosy za głową, hair: włosy na czole, wear: strój, hat: nakrycie głowy, extra: detale twarzy */
+const INK='#2b1420';
+const star=(x,y,r,f)=>`<path transform="translate(${x} ${y}) scale(${r})" d="M0-1 .29-.4.95-.31.48.15.59.81 0 .5-.59.81-.48.15-.95-.31-.29-.4z" fill="${f}"/>`;
+const LOOK=[
+ {skin:'#f0c09a',shade:'#d99a72',hair:'#5b3521',eye:'#3f6f8f',cloth:'#24386b',dark:'#182750',
+  back:'',
+  hairF:'<path d="M-32 6C-37-22-28-38 0-38S37-22 32 6L27-8C26-16 24-20 20-22H-20C-24-20-26-16-27-8z"/>',
+  extra:'<path d="M-31 4C-31 30-16 41 0 41S31 30 31 4C28 14 22 17 13 17Q0 12-13 17C-22 17-28 14-31 4z" fill="#5b3521"/><path d="M-11 21Q0 17 11 21 9 31 0 31T-11 21z" fill="#d99a72"/>',
+  wear:'<path d="M-17 54 0 84 17 54 10 48H-10z" fill="#fff"/><path d="M-17 54-30 66-8 104 0 84zM17 54 30 66 8 104 0 84z" fill="#33508f"/><path d="M0 62-15 54V71zM0 62 15 54V71z" fill="#d3203f"/><circle cy="62" r="4" fill="#a01530"/>',
+  hat:'<path d="M-24-26-27-82Q0-90 27-82L24-26z" fill="#2a2536"/><path d="M8-85Q20-85 27-82L24-26H9z" fill="#17131f"/><path d="M-25-42Q0-36 25-42L24-27Q0-21-24-27z" fill="#1fd6c4"/><path d="M-42-27Q0-12 42-27 36-16 0-15T-42-27z" fill="#2a2536"/><path d="M-19-76-17-46" stroke="#5a526e" stroke-width="4" stroke-linecap="round"/>'},
+ {skin:'#f6cdb0',shade:'#e0a583',hair:'#3a1d1a',eye:'#4c7a4a',cloth:'#0f9d90',dark:'#0a7068',
+  back:'<path d="M0-42C-40-42-42-10-41 12-40 34-50 42-44 60-34 72-18 64-14 50H14C18 64 34 72 44 60 50 42 40 34 41 12 42-10 40-42 0-42z"/>',
+  hairF:'<path d="M-33 8C-38-26-22-41 3-41S38-24 33 8C31-8 24-18 10-25 0-12-20-8-28-8-31-3-32 2-33 8z"/><path d="M8-27C-2-14-18-10-27-10" fill="none" stroke="#5e332c" stroke-width="3" stroke-linecap="round"/>',
+  extra:'<circle cx="-32" cy="20" r="4" fill="#ffd977"/><circle cx="32" cy="20" r="4" fill="#ffd977"/>',lips:'#c4284a',lash:1,
+  wear:'<path d="M-22 53Q0 98 22 53L12 46H-12z" fill="#f6cdb0"/><path d="M-17 56Q0 82 17 56" fill="none" stroke="#ffd977" stroke-width="3.5" stroke-dasharray="1 5" stroke-linecap="round"/><g fill="#a9fff3"><circle cx="-34" cy="80" r="2"/><circle cx="-22" cy="92" r="2"/><circle cx="24" cy="84" r="2"/><circle cx="38" cy="92" r="2"/><circle cx="8" cy="96" r="2"/><circle cx="-44" cy="96" r="2"/></g>',
+  hat:'<path d="M-33-20Q0-46 33-20" fill="none" stroke="#ffd977" stroke-width="6"/><path d="M18-34C10-60 22-84 40-92 48-70 40-46 24-31z" fill="#ff8fab"/><path d="M22-34C24-56 30-74 39-88" fill="none" stroke="#fff" stroke-width="2"/><circle cx="21" cy="-32" r="7" fill="#d3203f"/><circle cx="19" cy="-34" r="2" fill="#fff"/>'},
+ {skin:'#e8b48c',shade:'#cc8d63',hair:'#4b4650',eye:'#6b4a2b',cloth:'#e0a52e',dark:'#b87f18',
+  back:'',
+  hairF:'<path d="M-32 4C-38-24-24-39 0-39S38-24 32 4L28-10C22-14 20-22 18-25 4-18-14-18-24-22L-28-10z"/><path d="M-31 2-28-10-26-4zM31 2 28-10 26-4z" fill="#8d8892"/>',
+  extra:'<g fill="#ffffff38" stroke="#2b1420" stroke-width="2.6"><rect x="-23" y="-8" width="20" height="17" rx="6"/><rect x="3" y="-8" width="20" height="17" rx="6"/><path d="M-3-1Q0-4 3-1M-23-2-31-4M23-2 31-4" fill="none"/></g>',
+  wear:'<path d="M-16 52 0 72 16 52 10 46H-10z" fill="#fff"/><path d="M-18 54-24 66-8 76 0 70zM18 54 24 66 8 76 0 70z" fill="#eef3ff"/><path d="M-5 70H5L9 104H-9z" fill="#3f78e6"/><path d="M-7 78 7 74M-8 90 8 85" stroke="#fff" stroke-width="3"/>',
+  hat:'<path d="M0-94-25-28Q0-18 25-28z" fill="#1fd6c4"/><path d="M0-94 25-28Q17-24 8-23z" fill="#0f9d90"/><path d="M-9-70 8-62M-16-52 15-42M-22-35 19-27" stroke="#f9e9c6" stroke-width="5"/><circle cy="-93" r="8" fill="#d3203f"/><circle cx="-2" cy="-96" r="3" fill="#ff8fab"/>'},
+ {skin:'#f3c3a0',shade:'#dc9a74',hair:'#a8481f',eye:'#3b7d4f',cloth:'#a06be0',dark:'#7a48b8',
+  back:'<path d="M-28 0C-52-2-56 18-49 32-56 44-50 58-44 70-34 62-34 46-38 36-32 24-32 14-26 10zM28 0C52-2 56 18 49 32 56 44 50 58 44 70 34 62 34 46 38 36 32 24 32 14 26 10z"/><path d="M-50 54H-37M50 54H37" stroke="#1fd6c4" stroke-width="7" stroke-linecap="round"/>',
+  hairF:'<path d="M-34 8C-40-28-22-42 0-42S40-28 34 8C32-6 28-14 22-18 8-12 2-20 0-28-2-20-8-12-22-18-28-14-32-6-34 8z"/>',
+  extra:'',lash:1,
+  wear:'<path d="M-24 60Q0 82 24 60L16 50H-16z" fill="#7a48b8"/><path d="M-9 70V88M9 70V88" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'+star(0,96,10,'#ffd977'),
+  hat:'<path d="M-34-16Q0-50 34-16" fill="none" stroke="#d3203f" stroke-width="6"/><path d="M-19-34-28-66M19-34 28-66" stroke="#f9e9c6" stroke-width="3"/>'+star(-29,-73,15,'#ffd977')+star(29,-73,15,'#ffd977')},
+ {skin:'#fad7bd',shade:'#e6ad8c',hair:'#e3b04b',eye:'#3f78c6',cloth:'#ff8fab',dark:'#e0607f',
+  back:'<path d="M0-42C-42-42-42-8-40 14-38 40-46 56-42 76-30 84-18 74-16 54H16C18 74 30 84 42 76 46 56 38 40 40 14 42-8 42-42 0-42z"/><path d="M-36 30Q-38 56-34 72M36 30Q38 56 34 72" fill="none" stroke="#c58f2f" stroke-width="3"/>',
+  hairF:'<path d="M-34 10C-40-28-22-42 0-42S40-28 34 10C33 2 31-4 28-9Q0-17-28-9C-31-4-33 2-34 10z"/><path d="M-14-13-12-26M0-15V-28M14-13 12-26" stroke="#c58f2f" stroke-width="2.4" stroke-linecap="round"/>',
+  extra:'',lash:1,
+  wear:'<path d="M-46 74H46M-46 90H46" stroke="#fff" stroke-width="6"/><path d="M-22 78H22V120H-22z" fill="#3f78e6"/><path d="M-20 80-27 58M20 80 27 58" stroke="#3f78e6" stroke-width="9"/><circle cx="-19" cy="82" r="4" fill="#ffd977"/><circle cx="19" cy="82" r="4" fill="#ffd977"/>',
+  hat:'<path d="M-29-24-35-62-16-46 0-72 16-46 35-62 29-24Q0-14-29-24z" fill="#ffd34f"/><path d="M12-51 16-46 35-62 29-24Q20-20 11-19z" fill="#e2a42a"/><circle cy="-73" r="5" fill="#d3203f"/><circle cx="-35" cy="-63" r="4.5" fill="#1fd6c4"/><circle cx="35" cy="-63" r="4.5" fill="#1fd6c4"/><circle cy="-34" r="6" fill="#d3203f"/>'},
+ {skin:'#eab88f',shade:'#cf9166',hair:'#6e4022',eye:'#5b3a20',cloth:'#f07a2d',dark:'#c2561a',
+  back:'',
+  hairF:'<path d="M-34 6C-42-14-36-34-20-38L-24-46-8-41 0-50 8-41 24-46 20-38C36-34 42-14 34 6L29-8 22-14 16-7 8-16 0-8-8-16-16-7-22-14-29-8z"/>',
+  extra:'<g fill="#c98256"><circle cx="-20" cy="13" r="1.5"/><circle cx="-15" cy="16" r="1.5"/><circle cx="-23" cy="17" r="1.5"/><circle cx="20" cy="13" r="1.5"/><circle cx="15" cy="16" r="1.5"/><circle cx="23" cy="17" r="1.5"/></g>',
+  wear:'<path d="M-24 60Q0 82 24 60L16 50H-16z" fill="#c2561a"/><path d="M5 74-12 95H-1L-6 112 14 90H2z" fill="#ffe27a"/>',
+  hat:'<path d="M-32-20C-34-62 34-62 32-20Q0-32-32-20z" fill="#2f8fe0"/><path d="M10-49C28-46 33-34 32-20Q22-25 12-26z" fill="#1f6cb5"/><path d="M-32-20Q0-34 32-20 50-14 48-8 20-20-32-14z" fill="#d3203f"/><circle cy="-51" r="4" fill="#d3203f"/>'+star(-6,-37,8,'#fff')}];
+LOOK[0].beard=1;
+/* cztery dodatkowe postacie z tych samych części: inne włosy, stroje i czapki */
+LOOK.push(
+ {...LOOK[4],hair:'#2b1b17',skin:'#c98a5e',shade:'#a96d45',eye:'#5b3a20',cloth:'#1fb5a6',dark:'#0f8478',wear:LOOK[3].wear,hat:LOOK[2].hat,hairF:LOOK[4].hairF.replace('#c58f2f','#5a3a30')},
+ {...LOOK[5],hair:'#d8a53c',skin:'#f6cdb0',shade:'#dfa27f',eye:'#3f78c6',cloth:'#d3203f',dark:'#96142b',extra:'',hat:LOOK[4].hat},
+ {...LOOK[1],hair:'#b9612a',skin:'#fad7bd',shade:'#e6ad8c',eye:'#3f6f8f',cloth:'#3f5fc4',dark:'#2a4391',wear:LOOK[1].wear.replace('#f6cdb0','#fad7bd'),hat:LOOK[3].hat},
+ {...LOOK[2],hair:'#2a1a14',skin:'#a86f48',shade:'#875433',eye:'#3a2416',cloth:'#7a48b8',dark:'#55307f',extra:'',wear:LOOK[0].wear.replaceAll('#33508f','#9563d3'),hat:LOOK[0].hat});
+const face=(i,p,on)=>{
+  const L=LOOK[p.l],k=p.k,rx=k?8:6.3,ry=k?9:6.8,ir=k?5.6:4.1,ey=k?3:1,out=p.out;
+  const eye=x=>out?`<path d="M${x-7} ${ey}q7 6 14 0" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`
+   :`<ellipse cx="${x}" cy="${ey}" rx="${rx}" ry="${ry}" fill="#fff"/><circle cx="${x}" cy="${ey+.8}" r="${ir}" fill="${L.eye}"/><circle cx="${x}" cy="${ey+.8}" r="${ir*.55}" fill="${INK}"/><circle cx="${x-1.8}" cy="${ey-1.8}" r="${k?2.1:1.6}" fill="#fff"/><path d="M${x-rx} ${ey-2}Q${x} ${ey-ry-4} ${x+rx} ${ey-2}" fill="none" stroke="${INK}" stroke-width="${L.lash?2.8:1.8}" stroke-linecap="round"/>${L.lash?`<path d="M${x+(x<0?-rx:rx)} ${ey-2}l${x<0?-4:4}-4" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`:''}`;
+  const by=ey-ry-6,brow=out?`<path d="M-19 ${by+3} -8 ${by-1}M19 ${by+3} 8 ${by-1}"/>`:`<path d="M-20 ${by+2}Q-14 ${by-3}-7 ${by+1}M20 ${by+2}Q14 ${by-3} 7 ${by+1}"/>`;
+  const mouth=out?`<path d="M-8 27Q0 20 8 27" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`
+   :on?`<path d="M-12 19Q0 22 12 19 10 33 0 33T-12 19z" fill="#7d1230"/><path d="M-10.500 20Q0 22.500 10.500 20L9.500 24Q0 26-9.500 24z" fill="#fff"/><path d="M-6 30Q0 25 6 30 3 33 0 33T-6 30z" fill="#ff7d93"/>`
+   :`<path d="M-10 21Q0 ${L.lips?31:30} 10 21" fill="${L.lips||'none'}" stroke="${L.lips||INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const w=k?46:62;
+  return `<svg viewBox="8 8 184 284" aria-hidden="true"><defs><linearGradient id="d${i}${on?1:0}" x2="0" y2="1"><stop stop-color="${on?'#fffaf0':'#f6dda6'}"/><stop offset="1" stop-color="${on?'#f6dda6':'#cf9f55'}"/></linearGradient><clipPath id="b${i}"><path d="M${-w} 130C${-w} 74 ${-w*.74} 64-14 54H14C${w*.74} 64 ${w} 74 ${w} 130z"/></clipPath></defs>
+<g transform="translate(100 ${k?128:106})${k?' scale(.96)':''}">
+<g fill="${L.hair}">${L.back}</g>
+<g clip-path="url(#b${i})"><path d="M-70 40H70V130H-70z" fill="${L.cloth}"/>${L.wear}<path d="M${w*.5} 50Q${w*.72} 84 ${w*.62} 130H70V50z" fill="${L.dark}" opacity=".55"/></g>
+<path d="M-11 28H11V52Q0 63-11 52z" fill="${L.skin}"/><path d="M-11 34H11V42Q0 50-11 42z" fill="${L.shade}"/>
+<ellipse cx="-32" cy="6" rx="6" ry="8.500" fill="${L.shade}"/><ellipse cx="32" cy="6" rx="6" ry="8.500" fill="${L.shade}"/>
+<path d="${k?'M0-36C-24-36-33-20-33 2-33 26-16 37 0 37S33 26 33 2C33-20 24-36 0-36z':'M0-36C-23-36-31-20-31 2-31 27-13 40 0 40S31 27 31 2C31-20 23-36 0-36z'}" fill="${L.skin}"/>
+${L.beard?L.extra:''}<ellipse cx="-20" cy="15" rx="6.500" ry="4" fill="#ff6f6f" opacity=".32"/><ellipse cx="20" cy="15" rx="6.500" ry="4" fill="#ff6f6f" opacity=".32"/>
+${eye(-13)}${eye(13)}<g fill="none" stroke="${L.hair}" stroke-width="${k?2.8:3.6}" stroke-linecap="round">${brow}</g>
+<path d="${k?'M-3 13Q0 16 3 13':'M1 3Q6 13 0 14-3 14-4 12'}" fill="none" stroke="${L.shade}" stroke-width="2.6" stroke-linecap="round"/>${mouth}
+<g fill="${L.hair}">${L.hairF}</g>${L.beard?'':L.extra}${L.hat}</g>
+<path class="desk" d="M18 212H182L170 292H30z" fill="url(#d${i}${on?1:0})"/><path d="M156 212H182L170 292H148z" fill="#0002"/><path d="M38 256H162L158 284H42z" fill="#35061a"/><rect x="12" y="202" width="176" height="13" rx="6" fill="#4a0d24"/><path d="M18 205H182" stroke="#a03a5c" stroke-width="2.500" stroke-linecap="round"/>
+${[0,1,2].map(n=>{const lit=n<p.ch&&!out,x=66+n*34;return (lit?`<circle cx="${x}" cy="236" r="15" fill="#ff4a5e" opacity=".28"/>`:'')+`<circle cx="${x}" cy="236" r="10.500" fill="${lit?'#e3203f':'#6b5237'}" stroke="#35061a" stroke-width="3"/>`+(lit?`<ellipse cx="${x-3}" cy="232" rx="3.500" ry="2.500" fill="#ffd3da"/>`:'')}).join('')}
+<text x="100" y="279" text-anchor="middle" font-family="Limelight,Georgia,serif" font-size="25" fill="#f9e9c6">${i+1}</text></svg>`};
+const arc=(i,n)=>`top:${-18*Math.sin(Math.PI*(i+.5)/n)|0}px`;
+const stage=()=>S?S.pl.map((p,i)=>{
+  const can=elig(i)&&(S.ph=='pick'||S.ph=='buzz'&&buzzers().includes(i)),on=i==S.cur;
+  return `<button style="${arc(i,S.pl.length)}" class="p ${p.out?'out':''} ${on?'on':''} ${can?'can':''}" data-a="p" data-v="${i}" ${can?'':'disabled'} aria-label="${esc(p.n)}, życia: ${p.out?0:p.ch}">${face(i,p,on)}<div class="nm">${esc(p.n)}</div>${S.st>2&&!p.out?`<div class="pts">${p.pts} pkt</div>`:''}${S.st==3&&!p.out?`<div>klawisz ${KEYS[alive().indexOf(i)]}</div>`:''}</button>`}).join('')
+ :C.names.map((n,i)=>`<div class="p" style="${arc(i,C.names.length)}">${face(i,{ch:3,l:C.looks[i],k:C.kids[i]},i==2)}<input id="n${i}" data-n="${i}" maxlength="14" value="${esc(n)}" placeholder="Imię" aria-label="Imię gracza ${i+1}"><div class="edit"><button class="ghost age" data-a="kid" data-v="${i}" aria-label="${esc(n)}, pytania: ${C.kids[i]?'dziecko':'dorosły'}. Zmień">${C.kids[i]?'Dziecko':'Dorosły'}</button><button class="ghost del" data-a="del" data-v="${i}" ${C.names.length<3?'disabled':''} aria-label="Usuń gracza ${esc(n)||i+1}" title="Usuń gracza">✕</button></div></div>`).join('');
+
+const go=(t,c='go')=>`<button class="${c}" data-a="go">${t}<kbd>spacja</kbd></button>`;
+const RULES={2:['Eliminacje','Każdy ma trzy życia, a błąd zabiera jedno. Kto odpowie dobrze, wskazuje, kto odpowiada dalej. Może wskazać każdego, kto jeszcze gra, także siebie. Kto straci wszystkie życia, odpada. Gdy zostaną trzy osoby, zaczyna się finał.'],3:['Finał','Trzy życia dla każdego i pytania na przyciski. Dobra odpowiedź daje 10 punktów i prawo wyboru: następne pytanie dla rywala albo na siebie za 20 punktów. Po błędzie na siebie wracają przyciski.']};
+const board=()=>{
+  if(!S)return `<h2>Kto dziś gra?</h2><p>Dodajcie lub usuńcie graczy (od 2 do 10), wpiszcie imiona i kliknijcie pod nimi, kto dostaje pytania dla dzieci, a kto dla dorosłych. Pytania czyta osoba najbliżej ekranu i też może grać, bo odpowiedź jest ukryta do końca.</p><div class="row"><button class="ghost" data-a="add" ${C.names.length>=LOOK.length?'disabled':''}>Dodaj gracza</button><button class="go" data-a="start">Zaczynamy</button></div>`;
+  if(S.quit)return `<h2>Zakończyć tę grę?</h2><div class="row"><button class="bad" data-a="new">Tak, nowa gra</button><button class="ghost" data-a="stay">Gramy dalej</button></div>`;
+  const q=()=>`<div class="q">${esc(S.q[0])}</div>`,a=()=>`<div class="ans">${esc(S.q[1])}</div>`,who=S.cur>=0?`<div class="who">${S.self?'Na siebie, za 20 punktów: ':'Odpowiada: '}${esc(nm(S.cur))}</div>`:'';
+  switch(S.ph){
+  case'intro':return `<h2>${RULES[S.st][0]}</h2><p>${RULES[S.st][1]}</p>${S.st==3?`<p>Liczba pytań w finale: ${S.lim}.</p>`:''}${go('Start')}`;
+  case'ready':return S.cur<0?`<h2>Palce na przyciski</h2><p>${(S.tie||alive()).map(i=>esc(nm(i))+': '+KEYS[alive().indexOf(i)]).join(' · ')}</p>${go('Pokaż pytanie')}`:`<h2>Pytanie dla: ${esc(nm(S.cur))}</h2>${go('Pokaż pytanie')}`;
+  case'ask':return who+q()+go('Pytanie przeczytane, start czasu');
+  case'buzz':return `<div class="who">Kto pierwszy?</div>`+q()+go('Nikt nie wie','ghost');
+  case'time':return who+q()+`<div class="bar"><i style="animation-duration:${C.sec}s"></i></div><div id="tl">Czas leci</div>`+go('Pokaż odpowiedź');
+  case'reveal':return who+q()+a()+`<div class="row"><button class="go" data-a="yes">Dobrze<kbd>T</kbd></button><button class="bad" data-a="no">Źle<kbd>N</kbd></button></div>`;
+  case'none':return q()+a()+go('Dalej');
+  case'pick':return `<h2>${esc(nm(S.cur))} wybiera</h2><p>${S.st==3?'Kliknij rywala albo siebie. Pytanie na siebie jest warte 20 punktów, dla rywala 10.':'Kliknij osobę, która dostanie następne pytanie. Możesz wybrać też siebie.'} Działa też klawisz z numerem pulpitu${S.pl.length>9?', a 0 to dziesiąty':''}.</p>`;
+  case'end':return `<h2>Wygrywa ${esc(nm(S.win[0]))}!</h2><p>Wynik: ${S.pl[S.win[0]].pts} punktów. Najlepszego w nowym roku!</p><button class="go" data-a="new">Zagraj jeszcze raz</button>`;
+  }};
+const opt=(k,a,u)=>`<select id="c-${k}" data-c="${k}">${a.map(x=>`<option value="${x}" ${x==C[k]?'selected':''}>${x} ${u}</option>`).join('')}</select>`;
+const foot=()=>S?`<span>${S.st==3?`Pytanie finału: ${Math.min(S.fq,S.lim)} z ${S.lim}${S.tie?' (dogrywka)':''}`:S.st==2?`W grze: ${alive().length}, do finału wchodzą trzy osoby`:'Koniec gry'}</span>`:
+`<div class="set"><section><h3>Jak gramy</h3><ol><li>Każdy ma trzy życia. Błąd zabiera jedno, a po trzecim odpadasz.</li><li>Po dobrej odpowiedzi wskazujesz, kto następny. Możesz też siebie.</li><li>Gdy zostaną trzy osoby, zaczyna się finał. Przy dwóch lub trzech graczach gracie od razu finał.</li><li>Finał na przyciski, z punktami i grą na siebie.</li></ol><p>Czerwone lampki na pulpicie to pozostałe życia. Pomyłkę cofniesz klawiszem U.</p></section>
+<section><h3>Ustawienia</h3><label>Czas na odpowiedź${opt('sec',[3,5,10,15],'s')}</label><label>Pytania w finale${opt('fin',[10,15,20,30,40],'pytań')}</label><label><input id="c-tasks" type="checkbox" data-c="tasks" ${C.tasks?'checked':''}>Zabawne zadania dla odpadających</label></section>
+<section><h3>Własne pytania (<span id="own-n">${own().length}</span>)</h3><label>Jedno w wierszu: pytanie | odpowiedź. Na końcu możesz dodać | dzieci albo | dorośli<textarea id="c-own" data-c="own" rows="4" placeholder="Gdzie poznali się gospodarze? | Na studiach">${esc(C.own)}</textarea></label><label><input id="c-only" type="checkbox" data-c="only" ${C.only?'checked':''}>Graj tylko moimi pytaniami</label></section></div>`;
+const N=()=>(S?S.pl:C.names).length,GEN=['dwóch','trzech','czterech','pięciu','sześciu','siedmiu','ośmiu','dziewięciu','dziesięciu'];
+const draw2=()=>{
+  clearTimeout(tm);save('j6game',S);
+  app.innerHTML=`<header><h1>Jeden z ${GEN[N()-2]}</h1>${S&&S.st<4?`<span>${RULES[S.st][0]}</span>`:''}<span id="clock"></span><button class="ghost" data-a="snd">Dźwięk: ${C.snd?'tak':'nie'}</button>${S?`<button class="ghost" data-a="undo" ${H.length?'':'disabled'}>Cofnij<kbd>U</kbd></button><button class="ghost" data-a="new">Nowa gra</button>`:''}</header>
+<main><section class="board" aria-live="polite">${board()}</section><div id="msg">${esc(S?.msg||'')}</div><div class="stage ${N()>6?'many':''}" style="--n:${N()}">${stage()}</div></main><div class="floor">${foot()}</div>`;
+  tick();
+  if(S?.ph=='time'&&!S.quit)tm=setTimeout(()=>{beep(220,1.2);const t=$('#tl');if(t)t.textContent='Czas minął!'},C.sec*1000);
+};
+let yr=new Date().getFullYear();
+const tick=()=>{const n=new Date(),y=n.getFullYear();if(y!=yr){yr=y;party()}
+  const s=Math.max(0,(new Date(y+1,0,1)-n)/1000|0),d=s/86400|0,z=x=>String(x|0).padStart(2,'0'),c=$('#clock');
+  if(c)c.innerHTML=n.getMonth()==0&&n.getDate()==1?`<b>Szczęśliwego ${y}!</b>`:`Do północy w sylwestra: <b>${d?d+' d ':''}${z(s/3600%24)}:${z(s/60%60)}:${z(s%60)}</b>`};
+setInterval(tick,1000);
+/* stare przykładowe imiona w zapisanych danych zamieniamy na nowe */
+const OLD=['Ola','Kuba','Magda','Tomek','Zosia','Bartek'],NEW=C.names;
+const ren=g=>{if(g?.st==1)g.st=2; /* dawny etap pierwszy */if(g?.pl)g.pl.forEach((p,i)=>{if(p.l==null&&p.n==OLD[i]){g.msg=(g.msg||'').replaceAll(p.n,NEW[i]);p.n=NEW[i]}p.l??=i;p.k??=!!C.kids[i]});return g};
+const boot=d=>{C={...C,...load('j6cfg',{}),...d?.C};if(!C.looks){C.names=C.names.map((n,i)=>n==OLD[i]?NEW[i]:n);C.looks=C.names.map((_,i)=>i)}S=ren(d?.S??load('j6game',null));H=(d?.H??[]).map(h=>JSON.stringify(ren(JSON.parse(h))));draw2()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({C,S,H:H.slice(-20)}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
